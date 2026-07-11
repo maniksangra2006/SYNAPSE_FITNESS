@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     # Email
     SMTP_USER: str
     SMTP_PASS: str
+    BREVO_API_KEY: Optional[str] = None
     
     # Gemini AI
     GEMINI_API_KEY: str

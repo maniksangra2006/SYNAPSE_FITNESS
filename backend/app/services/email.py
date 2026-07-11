@@ -1,3 +1,4 @@
+import httpx
 from fastapi_mail import FastMail, MessageSchema, ConnectionConfig, MessageType
 from app.core.config import settings
 
@@ -27,6 +28,38 @@ async def send_otp_email(email_to: str, otp: str):
     </div>
     """
 
+    # If BREVO_API_KEY is configured, use the HTTP API to bypass Render's SMTP blocks
+    brevo_key = getattr(settings, "BREVO_API_KEY", None)
+    if brevo_key:
+        url = "https://api.brevo.com/v3/smtp/email"
+        headers = {
+            "accept": "application/json",
+            "api-key": brevo_key,
+            "content-type": "application/json"
+        }
+        payload = {
+            "sender": {
+                "name": "Synapse Fitness",
+                "email": settings.SMTP_USER
+            },
+            "to": [
+                {
+                    "email": email_to
+                }
+            ],
+            "subject": "Your Synapse Access Key (OTP)",
+            "htmlContent": html
+        }
+        
+        async with httpx.AsyncClient() as client:
+            response = await client.post(url, json=payload, headers=headers)
+            if response.status_code >= 400:
+                print(f"Brevo API Error: {response.status_code} - {response.text}")
+            else:
+                print(f"Email successfully delivered via Brevo API to {email_to}")
+        return
+
+    # Fallback to local SMTP (useful for local development)
     message = MessageSchema(
         subject="Your Synapse Access Key (OTP)",
         recipients=[email_to],
@@ -35,3 +68,4 @@ async def send_otp_email(email_to: str, otp: str):
     )
 
     await fast_mail.send_message(message)
+
