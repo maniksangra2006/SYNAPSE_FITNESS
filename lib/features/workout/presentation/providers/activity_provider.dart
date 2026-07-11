@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pedometer/pedometer.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'dart:async';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../data/repositories/activity_repository.dart';
 
@@ -40,6 +41,7 @@ class ActivityNotifier extends StateNotifier<ActivityState> {
   final ActivityRepository _repository;
   StreamSubscription<StepCount>? _stepCountSubscription;
   int? _previousRawSteps;
+  final _storage = const FlutterSecureStorage();
   
   // Timer to batch backend updates so we don't spam the API on every single step
   Timer? _syncTimer;
@@ -84,21 +86,58 @@ class ActivityNotifier extends StateNotifier<ActivityState> {
     }
   }
 
-  void _onStepCount(StepCount event) {
+  void _onStepCount(StepCount event) async {
     if (state.activityData == null) return;
     
-    // The pedometer package returns total steps since device boot.
-    // We calculate the delta since the last event.
-    if (_previousRawSteps == null) {
-      _previousRawSteps = event.steps;
+    final currentRaw = event.steps;
+    final todayStr = DateTime.now().toIso8601String().substring(0, 10); // YYYY-MM-DD
+    
+    // If we already have a previous in-memory baseline, compute active delta immediately
+    if (_previousRawSteps != null) {
+      final delta = currentRaw - _previousRawSteps!;
+      if (delta <= 0) return;
+      
+      // Update local memory reference immediately for concurrency safety
+      _previousRawSteps = currentRaw;
+      
+      // Sync reference to disk asynchronously
+      _storage.write(key: 'pedometer_baseline_steps', value: currentRaw.toString());
+      _storage.write(key: 'pedometer_baseline_date', value: todayStr);
+      
+      _updateStateWithDelta(delta);
       return;
     }
-
-    final delta = event.steps - _previousRawSteps!;
-    if (delta <= 0) return;
     
-    _previousRawSteps = event.steps;
+    // If in-memory is null (first run on app launch), read stored disk baseline 
+    // to recover steps walked while the app was closed!
+    final storedBaselineStr = await _storage.read(key: 'pedometer_baseline_steps');
+    final storedDateStr = await _storage.read(key: 'pedometer_baseline_date');
+    
+    int? baselineSteps = storedBaselineStr != null ? int.tryParse(storedBaselineStr) : null;
+    
+    // If no stored baseline, or it's a new day, or the device was rebooted (event.steps < baseline)
+    if (baselineSteps == null || storedDateStr != todayStr || currentRaw < baselineSteps) {
+      await _storage.write(key: 'pedometer_baseline_steps', value: currentRaw.toString());
+      await _storage.write(key: 'pedometer_baseline_date', value: todayStr);
+      _previousRawSteps = currentRaw;
+      return;
+    }
+    
+    // Calculate steps walked while app was closed
+    final deltaClosed = currentRaw - baselineSteps;
+    _previousRawSteps = currentRaw;
+    
+    // Save new baseline
+    await _storage.write(key: 'pedometer_baseline_steps', value: currentRaw.toString());
+    await _storage.write(key: 'pedometer_baseline_date', value: todayStr);
+    
+    if (deltaClosed > 0) {
+      _updateStateWithDelta(deltaClosed);
+      _syncToBackend(); // Sync background recovery steps to database immediately
+    }
+  }
 
+  void _updateStateWithDelta(int delta) {
     final currentData = Map<String, dynamic>.from(state.activityData!);
     
     // Parse current values
@@ -106,17 +145,15 @@ class ActivityNotifier extends StateNotifier<ActivityState> {
     final currentDistance = (currentData['distance'] ?? 0.0) as double;
     final currentActiveCalories = (currentData['activeCalories'] ?? 0.0) as double;
     
-    // Update logic:
-    // Distance: ~0.762 meters per step (converted to km)
-    // Calories: ~0.04 active kcal per step
+    // Update step statistics
     currentData['steps'] = currentSteps + delta;
     currentData['distance'] = currentDistance + ((delta * 0.762) / 1000.0);
     currentData['activeCalories'] = currentActiveCalories + (delta * 0.04);
     
-    // Format floats to 2 decimal places to avoid long trailing digits
+    // Format to 2 decimal places
     currentData['distance'] = double.parse((currentData['distance'] as double).toStringAsFixed(2));
     currentData['activeCalories'] = double.parse((currentData['activeCalories'] as double).toStringAsFixed(2));
-
+    
     state = state.copyWith(activityData: currentData);
   }
 
