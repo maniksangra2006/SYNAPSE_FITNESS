@@ -32,7 +32,22 @@ async def signup(
     existing_user = result.scalars().first()
     
     if existing_user:
-        raise HTTPException(status_code=400, detail="User already exists")
+        if existing_user.isEmailVerified:
+            raise HTTPException(status_code=400, detail="User already exists")
+        else:
+            # User signed up before but never verified. Overwrite details and send a new OTP!
+            existing_user.passwordHash = get_password_hash(request.password)
+            existing_user.firstName = request.firstName
+            existing_user.lastName = request.lastName
+            otp = generate_otp()
+            existing_user.otp = otp
+            existing_user.otpExpiry = get_otp_expiry()
+            await db.commit()
+            
+            print(f"\n--- [OTP SECURITY GATEWAY] GENERATED OTP FOR {existing_user.email}: {otp} ---\n")
+            background_tasks.add_task(send_otp_email, existing_user.email, otp)
+            
+            return AuthResponse(message="OTP sent to email. Please verify to complete registration.", email=existing_user.email)
         
     otp = generate_otp()
     
