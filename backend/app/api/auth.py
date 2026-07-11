@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from datetime import datetime, timezone, timedelta
@@ -23,7 +23,11 @@ def get_otp_expiry() -> datetime:
     return datetime.now(timezone.utc) + timedelta(minutes=10)
 
 @router.post("/signup", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
-async def signup(request: SignupRequest, db: AsyncSession = Depends(get_db)):
+async def signup(
+    request: SignupRequest,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+):
     result = await db.execute(select(User).where(User.email == request.email))
     existing_user = result.scalars().first()
     
@@ -48,15 +52,17 @@ async def signup(request: SignupRequest, db: AsyncSession = Depends(get_db)):
     # Console fallback log so you can retrieve the OTP from Render logs if email fails
     print(f"\n--- [OTP SECURITY GATEWAY] GENERATED OTP FOR {new_user.email}: {otp} ---\n")
     
-    try:
-        await send_otp_email(new_user.email, otp)
-    except Exception as e:
-        print(f"Failed to send email: {e}")
+    # Send email in background so SMTP blocks never hang the request
+    background_tasks.add_task(send_otp_email, new_user.email, otp)
         
     return AuthResponse(message="OTP sent to email. Please verify to complete registration.", email=new_user.email)
 
 @router.post("/login", response_model=AuthResponse)
-async def login(request: LoginRequest, db: AsyncSession = Depends(get_db)):
+async def login(
+    request: LoginRequest,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+):
     result = await db.execute(select(User).where(User.email == request.email))
     user = result.scalars().first()
     
@@ -72,10 +78,8 @@ async def login(request: LoginRequest, db: AsyncSession = Depends(get_db)):
         # Console fallback log
         print(f"\n--- [OTP SECURITY GATEWAY] GENERATED OTP FOR {user.email}: {otp} ---\n")
         
-        try:
-            await send_otp_email(user.email, otp)
-        except Exception as e:
-            print(f"Failed to send email: {e}")
+        # Send email in background
+        background_tasks.add_task(send_otp_email, user.email, otp)
             
         return AuthResponse(message="OTP sent to email. Please verify to login.", email=user.email, requiresOtp=True)
 
