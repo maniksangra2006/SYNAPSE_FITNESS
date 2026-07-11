@@ -9,7 +9,7 @@ class DioClient {
   final Dio dio;
 
   DioClient() : dio = Dio(BaseOptions(
-    baseUrl: 'http://10.86.1.213:8000/api',
+    baseUrl: 'https://synapse-fitness.onrender.com/api',
     connectTimeout: const Duration(seconds: 60),
     receiveTimeout: const Duration(seconds: 60),
   )) {
