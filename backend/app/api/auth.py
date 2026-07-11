@@ -45,11 +45,12 @@ async def signup(request: SignupRequest, db: AsyncSession = Depends(get_db)):
     db.add(new_user)
     await db.commit()
     
+    # Console fallback log so you can retrieve the OTP from Render logs if email fails
+    print(f"\n--- [OTP SECURITY GATEWAY] GENERATED OTP FOR {new_user.email}: {otp} ---\n")
+    
     try:
         await send_otp_email(new_user.email, otp)
     except Exception as e:
-        # If email fails, we shouldn't necessarily crash the whole app in a portfolio, 
-        # but normally we'd handle this cleanly.
         print(f"Failed to send email: {e}")
         
     return AuthResponse(message="OTP sent to email. Please verify to complete registration.", email=new_user.email)
@@ -67,6 +68,9 @@ async def login(request: LoginRequest, db: AsyncSession = Depends(get_db)):
         user.otp = otp
         user.otpExpiry = get_otp_expiry()
         await db.commit()
+        
+        # Console fallback log
+        print(f"\n--- [OTP SECURITY GATEWAY] GENERATED OTP FOR {user.email}: {otp} ---\n")
         
         try:
             await send_otp_email(user.email, otp)
