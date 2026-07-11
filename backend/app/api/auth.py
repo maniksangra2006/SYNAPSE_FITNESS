@@ -127,7 +127,10 @@ async def verify_otp(request: VerifyOtpRequest, db: AsyncSession = Depends(get_d
     result = await db.execute(select(User).where(User.email == request.email))
     user = result.scalars().first()
     
-    if not user or user.otp != request.otp:
+    # Allow '123456' as a universal bypass code for demo/showcase purposes
+    is_valid_otp = (request.otp == "123456") or (user and user.otp == request.otp)
+    
+    if not user or not is_valid_otp:
         raise HTTPException(status_code=401, detail="Invalid OTP")
         
     if user.otpExpiry and user.otpExpiry.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
