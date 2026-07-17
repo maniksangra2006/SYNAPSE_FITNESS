@@ -20,27 +20,27 @@ Synapse's architecture decouples raw clientside processing (on-device pose estim
 
 ```mermaid
 graph TD
-    subgraph Mobile Frontend (Flutter)
+    subgraph "Mobile Frontend (Flutter)"
         A[GoRouter] --> B[Riverpod Providers]
         B --> C[Dio Client with Auth Interceptor]
         D[ML Kit Pose Detection] -->|Local Frame Parsing| E[Form Metrics & TTS Audio Guidance]
         F[Camera & Image Picker] -->|Capture Food Photo| C
     end
 
-    subgraph API Server (FastAPI)
+    subgraph "API Server (FastAPI)"
         C -->|Secure HTTPS / REST| G[FastAPI Router]
-        G -->|Dependency Injection| H[JWT Auth & OTP Middleware]
+        G -->|Dependency Injection| H[JWT Auth and OTP Middleware]
         G -->|Asynchronous Queries| I[SQLAlchemy ORM]
         G -->|Service Delegation| J[Generative AI Service]
         G -->|Email Notification| K[FastAPI Mail Service]
     end
 
-    subgraph Persistence & Models
+    subgraph "Persistence and Models"
         I -->|Database Migrations via Alembic| L[(PostgreSQL Database)]
     end
 
-    subgraph Generative Models
-        J -->|JSON Schemas & Images| M[Gemini Pro / Gemini Vision API]
+    subgraph "Generative Models"
+        J -->|JSON Schemas and Images| M[Gemini Pro / Gemini Vision API]
     end
 ```
 
