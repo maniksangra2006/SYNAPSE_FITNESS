@@ -67,5 +67,10 @@ async def send_otp_email(email_to: str, otp: str):
         subtype=MessageType.html
     )
 
-    await fast_mail.send_message(message)
+    try:
+        await fast_mail.send_message(message)
+        print(f"Email successfully delivered via SMTP to {email_to}")
+    except Exception as e:
+        print(f"SMTP Email Error: Failed to send email to {email_to} - {type(e).__name__}: {e}")
+        raise e
 
