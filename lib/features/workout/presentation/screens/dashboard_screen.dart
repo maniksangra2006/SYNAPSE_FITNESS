@@ -200,6 +200,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             _buildDrawerItem(context, 'USER_PROFILE', Icons.person, '/profile-setup'),
             _buildDrawerItem(context, 'AI_COACH', Icons.psychology, '/ai-coach'),
             _buildDrawerItem(context, 'AI_VISION_TRAINER', Icons.videocam, '/exercise-tutorial'),
+            _buildDrawerItem(context, 'NEURAL_TRACKER', Icons.fitness_center, '/workout'),
             _buildDrawerItem(context, 'NUTRITION_MATRIX', Icons.monitor_weight, '/nutrition'),
             const Spacer(),
             _buildDrawerItem(context, 'LOGOUT', Icons.logout, '/login'),

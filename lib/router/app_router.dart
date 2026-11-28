@@ -15,29 +15,10 @@ import '../features/computer_vision/presentation/screens/exercise_picker_screen.
 import '../features/computer_vision/presentation/screens/vision_trainer_landing_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authNotifierProvider);
-
   return GoRouter(
-    initialLocation: '/splash',
+    initialLocation: '/dashboard',
     redirect: (context, state) {
-      final isAuth = authState.status == AuthStatus.authenticated;
-      final location = state.matchedLocation;
-
-      // Allow splash screen to show without redirects
-      if (location == '/splash') {
-        return null;
-      }
-
-      final isLoggingIn = location == '/login' || location == '/signup';
-
-      if (isAuth && isLoggingIn) {
-        return '/dashboard';
-      }
-      
-      if (!isAuth && !isLoggingIn) {
-        return '/login';
-      }
-      
+      // Login check bypassed for easy presentation
       return null;
     },
     routes: [

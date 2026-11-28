@@ -47,5 +47,18 @@
 	<true/>
 	<key>NSMotionUsageDescription</key>
 	<string>This app needs access to your step data to track your daily workouts.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Synapse needs camera access for real-time AI computer vision posture analysis and form coaching.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Synapse uses audio for voice form coaching feedback.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Synapse needs photo access so you can analyze food and meal photos in the Nutrition Matrix.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 </dict>
 </plist>

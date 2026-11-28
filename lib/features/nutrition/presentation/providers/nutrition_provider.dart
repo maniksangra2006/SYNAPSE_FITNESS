@@ -41,7 +41,6 @@ class TodayNutritionNotifier extends AsyncNotifier<TodayNutrition> {
       final data = await repo.getTodayNutrition();
       return TodayNutrition.fromMap(data);
     } catch (_) {
-      // Return zeros if backend unreachable — UI will show empty state
       return const TodayNutrition();
     }
   }

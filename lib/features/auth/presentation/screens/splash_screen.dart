@@ -36,10 +36,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
 
     _controller.forward();
 
-    // After 5 seconds, transition to login (which will auto-redirect to dashboard if authenticated)
+    // After 2 seconds, transition to dashboard directly
     Future.delayed(const Duration(seconds: 2), () {
       if (mounted) {
-        context.go('/login');
+        context.go('/dashboard');
       }
     });
   }

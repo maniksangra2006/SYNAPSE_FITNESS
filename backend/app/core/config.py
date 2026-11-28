@@ -5,29 +5,31 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "Synapse FastAPI Backend"
     API_V1_STR: str = "/api"
     
-    # Database
-    DATABASE_URL: str
+    # Database (defaults to local SQLite if PostgreSQL is not set)
+    DATABASE_URL: str = "sqlite+aiosqlite:///./fitai.db"
     
     # JWT
-    JWT_SECRET: str
-    JWT_REFRESH_SECRET: str
+    JWT_SECRET: str = "synapse_dev_secret_key_1234567890abcdef"
+    JWT_REFRESH_SECRET: str = "synapse_dev_refresh_secret_1234567890abcdef"
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
-    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 30
     
     # Email
-    SMTP_USER: str
-    SMTP_PASS: str
+    SMTP_USER: str = "dev@synapse.ai"
+    SMTP_PASS: str = "devpass"
     BREVO_API_KEY: Optional[str] = None
     
     # Gemini AI
-    GEMINI_API_KEY: str
+    GEMINI_API_KEY: str = "dev_dummy_key"
 
-    # This pulls from the .env file
+    # This pulls from the .env file if available, otherwise uses defaults
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=True, extra="ignore")
 
 settings = Settings()
 
-# Convert synchronous Postgres URL to asyncpg format if needed
-if settings.DATABASE_URL.startswith("postgresql://"):
+# Convert synchronous Postgres URL (or Render's postgres://) to asyncpg format
+if settings.DATABASE_URL.startswith("postgres://"):
+    settings.DATABASE_URL = settings.DATABASE_URL.replace("postgres://", "postgresql+asyncpg://", 1)
+elif settings.DATABASE_URL.startswith("postgresql://"):
     settings.DATABASE_URL = settings.DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://", 1)

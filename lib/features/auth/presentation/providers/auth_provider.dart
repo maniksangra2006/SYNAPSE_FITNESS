@@ -33,7 +33,7 @@ class AuthState {
 class AuthNotifier extends StateNotifier<AuthState> {
   final AuthRepository _repository;
 
-  AuthNotifier(this._repository) : super(AuthState()) {
+  AuthNotifier(this._repository) : super(AuthState(status: AuthStatus.authenticated)) {
     checkAuthStatus();
   }
 

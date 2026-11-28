@@ -37,7 +37,7 @@ class AiRepository {
       if (resData is Map) {
         throw resData['message'] ?? resData['detail'] ?? 'Failed to generate workout plan';
       }
-      throw 'Failed to communicate with AI: ${e.message}';
+      throw 'Failed to generate workout plan: ${e.message}';
     } catch (e) {
       throw 'An unexpected error occurred: $e';
     }
@@ -61,7 +61,7 @@ class AiRepository {
       if (resData is Map) {
         throw resData['message'] ?? resData['detail'] ?? 'Failed to generate nutrition plan';
       }
-      throw 'Failed to communicate with AI: ${e.message}';
+      throw 'Failed to generate nutrition plan: ${e.message}';
     } catch (e) {
       throw 'An unexpected error occurred: $e';
     }
@@ -77,9 +77,9 @@ class AiRepository {
     } on DioException catch (e) {
       final resData = e.response?.data;
       if (resData is Map) {
-        throw resData['message'] ?? resData['detail'] ?? 'Failed to find video';
+        throw resData['message'] ?? resData['detail'] ?? 'Failed to find video tutorial';
       }
-      throw 'Failed to communicate with AI: ${e.message}';
+      throw 'Failed to find video tutorial: ${e.message}';
     } catch (e) {
       throw 'An unexpected error occurred: $e';
     }

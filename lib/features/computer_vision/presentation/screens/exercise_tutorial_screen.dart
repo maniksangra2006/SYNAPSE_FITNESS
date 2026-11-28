@@ -20,7 +20,6 @@ class _ExerciseTutorialScreenState extends ConsumerState<ExerciseTutorialScreen>
   bool _isLoading = false;
   String? _error;
   String? _videoId;
-  bool _videoWatched = false;
 
   @override
   void initState() {
@@ -46,7 +45,6 @@ class _ExerciseTutorialScreenState extends ConsumerState<ExerciseTutorialScreen>
       _isLoading = true;
       _error = null;
       _videoId = null;
-      _videoWatched = false;
     });
 
     try {
@@ -75,7 +73,6 @@ class _ExerciseTutorialScreenState extends ConsumerState<ExerciseTutorialScreen>
       // Fallback: try platform default
       await launchUrl(youtubeWeb);
     }
-    setState(() => _videoWatched = true);
   }
 
   @override
@@ -211,7 +208,7 @@ class _ExerciseTutorialScreenState extends ConsumerState<ExerciseTutorialScreen>
                 style: GoogleFonts.rajdhani(color: Colors.white54, fontSize: 14),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
 
               // Divider
               Row(
