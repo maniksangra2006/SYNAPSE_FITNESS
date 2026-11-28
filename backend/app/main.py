@@ -1,42 +1,60 @@
+import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.core.database import engine, Base
+from app.core.database import engine, Base, AsyncSessionLocal
 import app.models
 from app.api import auth, users, workouts, nutrition, ai, analytics, activity
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    import app.core.database as db_mod
+    try:
+        async with asyncio.timeout(5):
+            async with db_mod.engine.begin() as conn:
+                await conn.run_sync(Base.metadata.create_all)
+    except Exception as e:
+        print(f"[STARTUP WARNING] Primary database failed: {e}. Falling back to SQLite.")
+        from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+        db_mod.engine = create_async_engine("sqlite+aiosqlite:///./fitai.db", echo=False, future=True)
+        db_mod.AsyncSessionLocal = async_sessionmaker(
+            bind=db_mod.engine,
+            class_=AsyncSession,
+            expire_on_commit=False,
+            autoflush=False
+        )
+        async with db_mod.engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
     
     # Auto-seed verified demo user for presentations
-    from app.core.database import AsyncSessionLocal
     from app.models.user import User
     from app.core.security import get_password_hash
     from sqlalchemy.future import select
 
-    async with AsyncSessionLocal() as session:
-        result = await session.execute(select(User).where(User.email == "demo@synapse.ai"))
-        if not result.scalars().first():
-            demo_user = User(
-                id="demo-user-001",
-                email="demo@synapse.ai",
-                passwordHash=get_password_hash("password123"),
-                firstName="Alex",
-                lastName="Mercer",
-                height=180.0,
-                weight=75.0,
-                age=24,
-                gender="male",
-                fitnessGoal="HYPERTROPHY",
-                activityLevel="moderate",
-                experienceLevel="intermediate",
-                isEmailVerified=True,
-            )
-            session.add(demo_user)
-            await session.commit()
+    try:
+        async with db_mod.AsyncSessionLocal() as session:
+            result = await session.execute(select(User).where(User.email == "demo@synapse.ai"))
+            if not result.scalars().first():
+                demo_user = User(
+                    id="demo-user-001",
+                    email="demo@synapse.ai",
+                    passwordHash=get_password_hash("password123"),
+                    firstName="Alex",
+                    lastName="Mercer",
+                    height=180.0,
+                    weight=75.0,
+                    age=24,
+                    gender="male",
+                    fitnessGoal="HYPERTROPHY",
+                    activityLevel="moderate",
+                    experienceLevel="intermediate",
+                    isEmailVerified=True,
+                )
+                session.add(demo_user)
+                await session.commit()
+    except Exception as e:
+        print(f"[STARTUP WARNING] Demo user seeding failed: {e}")
     yield
 
 app = FastAPI(
@@ -56,7 +74,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.get("/")
 @app.get("/health")
+@app.get("/api/health")
 async def health_check():
     return {"status": "ok", "message": "Synapse FastAPI Backend is running!"}
 

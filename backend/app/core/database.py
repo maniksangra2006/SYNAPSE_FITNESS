@@ -3,10 +3,15 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sess
 from sqlalchemy.orm import declarative_base
 from .config import settings
 
+connect_args = {}
+if "postgresql" in settings.DATABASE_URL:
+    connect_args["timeout"] = 5.0
+
 engine = create_async_engine(
     settings.DATABASE_URL,
     echo=False,
     future=True,
+    connect_args=connect_args,
 )
 
 AsyncSessionLocal = async_sessionmaker(
@@ -19,8 +24,10 @@ AsyncSessionLocal = async_sessionmaker(
 Base = declarative_base()
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
-    async with AsyncSessionLocal() as session:
+    import app.core.database as db_mod
+    async with db_mod.AsyncSessionLocal() as session:
         try:
             yield session
         finally:
             await session.close()
+
