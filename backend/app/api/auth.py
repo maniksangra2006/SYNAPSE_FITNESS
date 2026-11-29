@@ -122,6 +122,51 @@ async def login(
         requiresOtp=False
     )
 
+@router.post("/demo-login", response_model=AuthResponse)
+@router.get("/demo-login", response_model=AuthResponse)
+async def demo_login(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.email == "demo@synapse.ai"))
+    user = result.scalars().first()
+    if not user:
+        user = User(
+            id="demo-user-001",
+            email="demo@synapse.ai",
+            passwordHash=get_password_hash("password123"),
+            firstName="Alex",
+            lastName="Mercer",
+            height=180.0,
+            weight=75.0,
+            age=24,
+            gender="male",
+            fitnessGoal="HYPERTROPHY",
+            activityLevel="moderate",
+            experienceLevel="intermediate",
+            isEmailVerified=True,
+        )
+        db.add(user)
+        await db.commit()
+        await db.refresh(user)
+
+    access_token = create_access_token(subject=user.id)
+    refresh_token = create_refresh_token(subject=user.id)
+    user.refreshToken = refresh_token
+    await db.commit()
+
+    return AuthResponse(
+        message="Demo login successful",
+        user={
+            "id": user.id,
+            "email": user.email,
+            "firstName": user.firstName,
+            "lastName": user.lastName,
+        },
+        tokens={
+            "accessToken": access_token,
+            "refreshToken": refresh_token
+        },
+        requiresOtp=False
+    )
+
 @router.post("/verify-otp", response_model=AuthResponse)
 async def verify_otp(request: VerifyOtpRequest, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.email == request.email))
