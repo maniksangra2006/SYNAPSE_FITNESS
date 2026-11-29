@@ -80,8 +80,15 @@ class AuthRepository {
     }
   }
 
+  Future<void> saveTokens(String accessToken, String refreshToken) async {
+    await _storage.write(key: 'accessToken', value: accessToken);
+    await _storage.write(key: 'refreshToken', value: refreshToken);
+  }
+
   Future<void> logout() async {
-    await _dio.post('/auth/logout');
+    try {
+      await _dio.post('/auth/logout').timeout(const Duration(seconds: 2));
+    } catch (_) {}
     await _storage.deleteAll();
   }
 

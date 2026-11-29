@@ -497,7 +497,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ),
                   const SizedBox(height: 24),
                 ],
-                
+
                 _buildTextField(
                   label: 'EMAIL_ADDRESS',
                   hint: 'name@domain.com',

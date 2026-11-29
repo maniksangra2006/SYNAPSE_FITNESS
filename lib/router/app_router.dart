@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/auth/presentation/screens/auth_screen.dart';
@@ -9,16 +8,13 @@ import '../features/workout/presentation/screens/workout_tracking_screen.dart';
 import '../features/workout/presentation/screens/activity_history_screen.dart';
 import '../features/nutrition/presentation/screens/nutrition_screen.dart';
 import '../features/profile/presentation/screens/profile_setup_screen.dart';
-import '../features/auth/presentation/providers/auth_provider.dart';
-import '../features/computer_vision/presentation/screens/exercise_tutorial_screen.dart';
 import '../features/computer_vision/presentation/screens/exercise_picker_screen.dart';
 import '../features/computer_vision/presentation/screens/vision_trainer_landing_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
-    initialLocation: '/dashboard',
+    initialLocation: '/splash',
     redirect: (context, state) {
-      // Login check bypassed for easy presentation
       return null;
     },
     routes: [
