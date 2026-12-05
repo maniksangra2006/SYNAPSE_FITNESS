@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_theme.dart';
 
-/// Soft 3D Neumorphic container supporting raised (convex) and sunken (concave) depth.
+/// Crisp cybernetic dark card container (replaces soft neumorphism with clean bordered neon aesthetic).
 class NeuContainer extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -20,7 +20,7 @@ class NeuContainer extends StatelessWidget {
     required this.child,
     this.padding,
     this.margin,
-    this.borderRadius = 18,
+    this.borderRadius = 16,
     this.isConcave = false,
     this.color,
     this.accentColor,
@@ -31,41 +31,10 @@ class NeuContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final baseColor = color ?? (isConcave ? AppTheme.surfaceDepressed : AppTheme.fieldBg);
-
-    final shadows = isConcave
-        ? [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.45),
-              offset: const Offset(2, 2),
-              blurRadius: 4,
-            ),
-            BoxShadow(
-              color: AppTheme.neuLightShadow.withValues(alpha: 0.35),
-              offset: const Offset(-1, -1),
-              blurRadius: 3,
-            ),
-          ]
-        : [
-            BoxShadow(
-              color: AppTheme.neuDarkShadow.withValues(alpha: 0.92),
-              offset: Offset(depth, depth),
-              blurRadius: depth * 2.2,
-              spreadRadius: 0.5,
-            ),
-            BoxShadow(
-              color: AppTheme.neuLightShadow.withValues(alpha: 0.65),
-              offset: Offset(-depth * 0.85, -depth * 0.85),
-              blurRadius: depth * 2.0,
-              spreadRadius: 0.2,
-            ),
-            if (accentColor != null)
-              BoxShadow(
-                color: accentColor!.withValues(alpha: 0.14),
-                blurRadius: 16,
-                spreadRadius: 0.5,
-              ),
-          ];
+    final bgColor = color ?? (isConcave ? AppTheme.darkBg : AppTheme.fieldBg);
+    final borderColor = accentColor != null
+        ? accentColor!.withValues(alpha: 0.35)
+        : AppTheme.fieldBorder;
 
     return Container(
       width: width,
@@ -73,44 +42,26 @@ class NeuContainer extends StatelessWidget {
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
-        color: baseColor,
+        color: bgColor,
         borderRadius: BorderRadius.circular(borderRadius),
-        gradient: isConcave
-            ? LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppTheme.neuDarkShadow.withValues(alpha: 0.72),
-                  AppTheme.surfaceDepressed,
-                  AppTheme.neuLightShadow.withValues(alpha: 0.32),
-                ],
-              )
-            : LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color.lerp(baseColor, Colors.white, 0.04)!,
-                  baseColor,
-                  Color.lerp(baseColor, Colors.black, 0.14)!,
-                ],
-              ),
-        border: Border.all(
-          color: accentColor != null
-              ? accentColor!.withValues(alpha: 0.38)
-              : (isConcave
-                  ? AppTheme.neuDarkShadow.withValues(alpha: 0.8)
-                  : AppTheme.neuLightShadow.withValues(alpha: 0.45)),
-          width: 1.0,
-        ),
-        boxShadow: shadows,
+        border: Border.all(color: borderColor, width: 1.0),
+        boxShadow: (!isConcave && accentColor != null)
+            ? [
+                BoxShadow(
+                  color: accentColor!.withValues(alpha: 0.06),
+                  blurRadius: 12,
+                  spreadRadius: 1,
+                ),
+              ]
+            : null,
       ),
       child: child,
     );
   }
 }
 
-/// Tactile Neumorphic button with physical press-down animation.
-class NeuButton extends StatefulWidget {
+/// Crisp cybernetic dark button matching the original Synapse neon-accent design.
+class NeuButton extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget child;
   final double borderRadius;
@@ -124,7 +75,7 @@ class NeuButton extends StatefulWidget {
     super.key,
     required this.onTap,
     required this.child,
-    this.borderRadius = 14,
+    this.borderRadius = 12,
     this.padding = const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
     this.color,
     this.accentColor,
@@ -133,72 +84,41 @@ class NeuButton extends StatefulWidget {
   });
 
   @override
-  State<NeuButton> createState() => _NeuButtonState();
-}
-
-class _NeuButtonState extends State<NeuButton> {
-  bool _pressed = false;
-
-  @override
   Widget build(BuildContext context) {
-    final enabled = widget.onTap != null;
-    final accent = widget.accentColor ?? AppTheme.neonGreen;
-    final fillColor = widget.isAccentFilled
-        ? (enabled ? accent : accent.withValues(alpha: 0.45))
-        : (widget.color ?? AppTheme.fieldBg);
+    final enabled = onTap != null;
+    final accent = accentColor ?? AppTheme.neonGreen;
+    final fillColor = isAccentFilled
+        ? (enabled ? accent : Colors.grey.shade700)
+        : (color ?? AppTheme.fieldBg);
 
     return GestureDetector(
-      onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
-      onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
-      onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
-      onTap: widget.onTap,
-      child: AnimatedScale(
-        scale: _pressed ? 0.97 : 1.0,
-        duration: const Duration(milliseconds: 90),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 110),
-          height: widget.height,
-          padding: widget.padding,
-          decoration: BoxDecoration(
-            color: fillColor,
-            borderRadius: BorderRadius.circular(widget.borderRadius),
-            border: Border.all(
-              color: widget.isAccentFilled
-                  ? Colors.white.withValues(alpha: 0.25)
-                  : accent.withValues(alpha: _pressed ? 0.6 : 0.35),
-              width: 1,
-            ),
-            boxShadow: _pressed
-                ? [
-                    BoxShadow(
-                      color: AppTheme.neuDarkShadow.withValues(alpha: 0.8),
-                      offset: const Offset(2, 2),
-                      blurRadius: 4,
-                    ),
-                  ]
-                : [
-                    BoxShadow(
-                      color: AppTheme.neuDarkShadow.withValues(alpha: 0.9),
-                      offset: const Offset(5, 5),
-                      blurRadius: 12,
-                    ),
-                    BoxShadow(
-                      color: widget.isAccentFilled
-                          ? accent.withValues(alpha: 0.28)
-                          : AppTheme.neuLightShadow.withValues(alpha: 0.65),
-                      offset: const Offset(-4, -4),
-                      blurRadius: 10,
-                    ),
-                  ],
-          ),
-          child: Center(child: widget.child),
+      onTap: onTap,
+      child: Container(
+        height: height,
+        padding: padding,
+        decoration: BoxDecoration(
+          color: fillColor,
+          borderRadius: BorderRadius.circular(borderRadius),
+          border: isAccentFilled
+              ? null
+              : Border.all(color: accent.withValues(alpha: 0.45), width: 1.2),
+          boxShadow: (isAccentFilled && enabled)
+              ? [
+                  BoxShadow(
+                    color: accent.withValues(alpha: 0.35),
+                    blurRadius: 15,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
         ),
+        child: Center(child: child),
       ),
     );
   }
 }
 
-/// Concave Neumorphic text input container.
+/// Standard crisp dark cybernetic input field.
 class NeuTextField extends StatelessWidget {
   final TextEditingController controller;
   final String? label;
@@ -233,23 +153,28 @@ class NeuTextField extends StatelessWidget {
             label!,
             style: GoogleFonts.orbitron(
               color: AppTheme.neonGreen,
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.bold,
-              letterSpacing: 1.4,
+              letterSpacing: 1.5,
             ),
           ),
           const SizedBox(height: 8),
         ],
-        NeuContainer(
-          isConcave: true,
-          borderRadius: 14,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        Container(
+          decoration: BoxDecoration(
+            color: AppTheme.fieldBg,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppTheme.neonGreen.withValues(alpha: 0.3)),
+          ),
           child: Row(
             children: [
-              if (icon != null) ...[
-                Icon(icon, color: AppTheme.neonGreen, size: 19),
-                const SizedBox(width: 12),
-              ],
+              if (icon != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Icon(icon, color: AppTheme.neonGreen, size: 20),
+                )
+              else
+                const SizedBox(width: 14),
               Expanded(
                 child: TextField(
                   controller: controller,
@@ -257,13 +182,13 @@ class NeuTextField extends StatelessWidget {
                   keyboardType: keyboardType,
                   maxLines: maxLines,
                   onSubmitted: onSubmitted,
-                  style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+                  style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 16),
                   decoration: InputDecoration(
                     hintText: hint,
-                    hintStyle: GoogleFonts.rajdhani(color: Colors.grey.shade600, fontSize: 15),
+                    hintStyle: GoogleFonts.rajdhani(color: Colors.grey.shade700, fontSize: 16),
                     border: InputBorder.none,
                     isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 15),
                   ),
                 ),
               ),
@@ -276,7 +201,7 @@ class NeuTextField extends StatelessWidget {
   }
 }
 
-/// Circular or rounded-square Neumorphic icon button.
+/// Circular cybernetic icon button.
 class NeuIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
@@ -288,28 +213,29 @@ class NeuIconButton extends StatelessWidget {
     required this.icon,
     required this.onTap,
     this.color = AppTheme.neonGreen,
-    this.size = 42,
+    this.size = 38,
   });
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: NeuContainer(
+      child: Container(
         width: size,
         height: size,
-        borderRadius: size / 2,
-        depth: 4,
-        accentColor: color.withValues(alpha: 0.4),
-        child: Center(child: Icon(icon, color: color, size: size * 0.48)),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.15),
+          shape: BoxShape.circle,
+        ),
+        child: Center(child: Icon(icon, color: color, size: size * 0.5)),
       ),
     );
   }
 }
 
-/// Recessed Neumorphic progress bar with neon fill.
+/// Clean cybernetic progress bar with neon fill.
 class NeuProgressBar extends StatelessWidget {
-  final double value; // 0.0 - 1.0
+  final double value;
   final Color color;
   final double height;
 
@@ -317,32 +243,32 @@ class NeuProgressBar extends StatelessWidget {
     super.key,
     required this.value,
     this.color = AppTheme.neonGreen,
-    this.height = 10,
+    this.height = 8,
   });
 
   @override
   Widget build(BuildContext context) {
     final clamped = value.clamp(0.0, 1.0);
-    return NeuContainer(
-      isConcave: true,
-      borderRadius: height,
+    return Container(
       height: height,
       width: double.infinity,
-      child: Align(
+      decoration: BoxDecoration(
+        color: AppTheme.darkBg,
+        borderRadius: BorderRadius.circular(height / 2),
+      ),
+      child: FractionallySizedBox(
         alignment: Alignment.centerLeft,
-        child: FractionallySizedBox(
-          widthFactor: clamped,
-          child: Container(
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(height),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.55),
-                  blurRadius: 8,
-                ),
-              ],
-            ),
+        widthFactor: clamped,
+        child: Container(
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(height / 2),
+            boxShadow: [
+              BoxShadow(
+                color: color.withValues(alpha: 0.5),
+                blurRadius: 5,
+              ),
+            ],
           ),
         ),
       ),

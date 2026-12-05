@@ -86,42 +86,24 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // App Logo Neumorphic Medallion
+                  // App Logo Glow Container
                   Container(
                     width: 180,
                     height: 180,
-                    padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: AppTheme.fieldBg,
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppTheme.neonGreen.withValues(alpha: 0.4),
-                        width: 1.5,
-                      ),
                       boxShadow: [
                         BoxShadow(
-                          color: AppTheme.neuDarkShadow.withValues(alpha: 0.92),
-                          offset: const Offset(10, 10),
-                          blurRadius: 22,
-                        ),
-                        BoxShadow(
-                          color: AppTheme.neuLightShadow.withValues(alpha: 0.65),
-                          offset: const Offset(-8, -8),
-                          blurRadius: 18,
-                        ),
-                        BoxShadow(
-                          color: AppTheme.neonGreen.withValues(alpha: 0.16),
-                          blurRadius: 32,
-                          spreadRadius: 2,
+                          color: AppTheme.neonGreen.withValues(alpha: 0.15),
+                          blurRadius: 40,
+                          spreadRadius: 5,
                         ),
                       ],
                     ),
                     clipBehavior: Clip.antiAlias,
-                    child: ClipOval(
-                      child: Image.asset(
-                        'assets/images/app_logo.png',
-                        fit: BoxFit.cover,
-                      ),
+                    child: Image.asset(
+                      'assets/images/app_logo.png',
+                      fit: BoxFit.cover,
                     ),
                   ),
                   const SizedBox(height: 28),

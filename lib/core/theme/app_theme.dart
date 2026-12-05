@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  // Dark Neumorphic Palette (matte charcoal-slate canvas enables crisp dual light/dark shadows)
+  // Original Synapse Cybernetic Dark Colors
   static const Color neonGreen = Color(0xFF39FF14);
-  static const Color darkBg = Color(0xFF161B18);
-  static const Color fieldBg = Color(0xFF1B211E);
-  static const Color surfaceDepressed = Color(0xFF121614);
-  static const Color fieldBorder = Color(0xFF28312C);
-  static const Color neuLightShadow = Color(0xFF262E29);
-  static const Color neuDarkShadow = Color(0xFF0A0D0B);
-  static const Color textMuted = Color(0xFF94A39B);
+  static const Color darkBg = Color(0xFF0F1210);
+  static const Color fieldBg = Color(0xFF1A1D1A);
+  static const Color fieldBorder = Color(0xFF2A2D2A);
+  static const Color surfaceDepressed = Color(0xFF0F1210);
+  static const Color neuLightShadow = Color(0xFF2A2D2A);
+  static const Color neuDarkShadow = Color(0xFF000000);
+  static const Color textMuted = Color(0xFF9E9E9E);
 
   static ThemeData get darkTheme {
     return ThemeData(
@@ -27,7 +27,7 @@ class AppTheme {
         centerTitle: true,
         titleTextStyle: GoogleFonts.orbitron(
           color: Colors.white,
-          fontSize: 19,
+          fontSize: 20,
           fontWeight: FontWeight.bold,
           letterSpacing: 1.5,
         ),
