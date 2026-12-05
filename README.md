@@ -1,239 +1,236 @@
 # 🧠 Synapse Fitness AI
-> **Neural Fitness, Real-time Computer Vision & Smart Nutrition Coaching Platform**
+
+> **Agentic AI Fitness Companion • Real-Time ML Kit Form Intelligence • Grounded RAG Knowledge Base • Nutrition Uncertainty Tracking**
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115.6-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![Docker](https://img.shields.io/badge/Docker-Supported-2496ED?logo=docker&logoColor=white)](https://www.docker.com)
-[![Generative AI](https://img.shields.io/badge/Gemini%20AI-Pro%20%26%20Vision-4285F4?logo=google&logoColor=white)](https://deepmind.google/technologies/gemini/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15%20%2B%20pgvector-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
+[![Qdrant](https://img.shields.io/badge/Qdrant-Vector%20Store-DC244C)](https://qdrant.tech)
+[![Gemini AI](https://img.shields.io/badge/Gemini-2.5%20Flash%20%26%20Vision-4285F4?logo=google&logoColor=white)](https://deepmind.google/technologies/gemini/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://www.docker.com)
 
-**Synapse Fitness AI** is a production-grade, feature-rich fitness and health companion ecosystem. It combines an ultra-modern mobile frontend built with **Flutter (Clean Architecture + Riverpod)** with a scalable, high-performance **Python FastAPI** backend backed by a **PostgreSQL** database. 
+**Synapse Fitness AI** is an agentic fitness platform combining a **Flutter** mobile client (**Riverpod + GoRouter + Google ML Kit**) with a **FastAPI** multi-agent backend backed by **PostgreSQL (`pgvector`) / SQLite fallback**, **Qdrant**, and **Google Gemini 2.5 Flash**.
 
-The platform harnesses the power of Google's **Gemini AI models** for real-time computer vision form correction, visual food macro estimation, automated meal plans, and personalized workout scheduling.
+The system orchestrates multi-step coaching workflows via a LangGraph-pattern `StateGraph` engine: retrieving persistent fitness profiles and workout history, validating equipment/injury safety, requiring human-in-the-loop approval before saving plans, tracking real-DB progress plateaus, coaching biomechanical exercise form from on-device ML Kit joint angles, estimating meal macros with explicit portion uncertainty, and answering training/nutrition questions with cited sports-science references.
 
 ---
 
 ## ⚡ System Architecture
 
-Synapse's architecture decouples raw clientside processing (on-device pose estimation) from heavy AI calculations, authentication validation, and storage.
-
 ```mermaid
-graph TD
-    subgraph "Mobile Frontend (Flutter)"
-        A[GoRouter] --> B[Riverpod Providers]
-        B --> C[Dio Client with Auth Interceptor]
-        D[ML Kit Pose Detection] -->|Local Frame Parsing| E[Form Metrics & TTS Audio Guidance]
-        F[Camera & Image Picker] -->|Capture Food Photo| C
+flowchart TD
+    subgraph Mobile["Mobile Client (Flutter + Riverpod)"]
+        UI[Cybernetic Dark UI & GoRouter] --> DIO[Dio Client + Auth & 404 Fallback Interceptor]
+        CAM[ML Kit Pose Detection] --> FORM[FormAnalyzerService & Rep Counter]
+        FORM -->|"Structured CV JSON (reps, issues, score, angles)"| DIO
+        MEAL_CAM[Camera / Gallery] --> DIO
     end
 
-    subgraph "API Server (FastAPI)"
-        C -->|Secure HTTPS / REST| G[FastAPI Router]
-        G -->|Dependency Injection| H[JWT Auth and OTP Middleware]
-        G -->|Asynchronous Queries| I[SQLAlchemy ORM]
-        G -->|Service Delegation| J[Generative AI Service]
-        G -->|Email Notification| K[FastAPI Mail Service]
+    subgraph Orchestrator["FastAPI Agentic Backend"]
+        API[Dual-Mounted REST Routers /api & /] --> ORCH[FitnessOrchestrator StateGraph]
+        ORCH --> PLANNER[WorkoutPlanningAgent]
+        ORCH --> PROGRESS[ProgressAnalysisAgent]
+        ORCH --> NUTR[NutritionAssistantAgent]
+        ORCH --> RAG[Fitness RAG Pipeline]
+        API --> VISION[VisionFormCoach]
+        ORCH --> TRACE[TraceContext / Langfuse Observability]
     end
 
-    subgraph "Persistence and Models"
-        I -->|Database Migrations via Alembic| L[(PostgreSQL Database)]
+    subgraph Data["Persistence & Vector Search"]
+        PG[(PostgreSQL / SQLite Fallback)]
+        QD[(Qdrant Vector Store)]
     end
 
-    subgraph "Generative Models"
-        J -->|JSON Schemas and Images| M[Gemini Pro / Gemini Vision API]
-    end
+    DIO --> API
+    PLANNER --> PG
+    PROGRESS --> PG
+    NUTR --> PG
+    VISION --> PG
+    RAG --> PG
+    RAG --> QD
+    TRACE --> PG
 ```
 
 ---
 
-## 📱 Core Features & Capabilities
+## 🚀 7-Phase Implementation Roadmap
 
-### 1. 📷 Real-Time AI Vision Trainer (Computer Vision)
-* **Local Stance Detection**: Tracks 33 skeletal landmarks using ML Kit Pose Detection on-device. No frame-by-frame network overhead.
-* **Intelligent Angle Analytics**: Computes real-time angular metrics (e.g. knee-to-hip alignment, back posture, range of motion) to analyze stance accuracy.
-* **TTS Voice Coach**: Real-time auditory guidance using Text-To-Speech ([flutter_tts](https://pub.dev/packages/flutter_tts)) to nudge posture adjustments during exercises.
-* **Extensive Stance Catalog**: Analyzes squats, lunges, curls, bench presses, shoulder raises, pull-ups, deadlifts, and planks.
-* **Modes**: Switch dynamically between *Analyze Form* (rep tracking with active visual feedback) and *Learn Posture* (video tutorials).
+### Phase 1 — Structured AI Data Foundation
+* **Database Models**:
+  * `user_fitness_profiles` ([`backend/app/models/user.py`](backend/app/models/user.py)): goals, experience level, available equipment, injuries, preferred split, coaching tone, and preferences JSON.
+  * `exercise_library` ([`backend/app/models/workout.py`](backend/app/models/workout.py)): seeded exercise catalog ([`backend/app/services/seed.py`](backend/app/services/seed.py)) with primary/secondary muscles, equipment requirements, cues, common mistakes, and joint-angle thresholds.
+  * `workout_plans` & `workout_history` ([`backend/app/models/workout.py`](backend/app/models/workout.py)): tracks `COMPLETED`, `SKIPPED`, and `MODIFIED` sessions, sets, reps, volume, RPE, and user feedback scores.
+  * `user_progress` & `nutrition_logs` ([`backend/app/models/workout.py`](backend/app/models/workout.py), [`backend/app/models/nutrition.py`](backend/app/models/nutrition.py)).
+* **APIs**: [`backend/app/api/foundation.py`](backend/app/api/foundation.py) (`GET/PUT /users/fitness-profile`, `GET /workouts/library`, `POST/GET /workouts/history`, `GET /workouts/plans`, `POST /workouts/plans/{id}/feedback`, `POST /workouts/plans/{id}/approve`).
 
-### 2. 🥦 Smart Nutrition Matrix (AI Vision Scan & Logging)
-* **Gemini Vision AI Analysis**: Capture or upload a photo of your meal. The backend uses the Gemini Vision model to recognize ingredients, calculate proportions, and output nutrition estimations.
-* **Structured Macro Tracking**: Estimates Calorie, Protein, Carbohydrate, and Fat values.
-* **Visual Macro Compliance Rings**: Progress indicators mapping today's consumed nutrients against computed targets.
+### Phase 2 — Workout Planning Agent
+* **Implementation**: [`backend/app/agents/workout_planner.py`](backend/app/agents/workout_planner.py), [`backend/app/agents/graph.py`](backend/app/agents/graph.py), [`backend/app/agents/schemas.py`](backend/app/agents/schemas.py).
+* **Capabilities**:
+  * `StateGraph` pipeline: `fitness_coordinator` &rarr; `retrieve_user_profile` &rarr; `analyze_workout_history` &rarr; `generate_workout_plan` &rarr; `validate_plan` &rarr; `prepare_approval`.
+  * Supports **Gemini Function Calling** tool execution + Pydantic structured validation (`StructuredWorkoutPlan`, `PlanValidationReport`) with deterministic fallback when `GEMINI_API_KEY` is not set.
+  * **Tools** ([`backend/app/agents/tools.py`](backend/app/agents/tools.py)): `get_user_profile()`, `get_workout_history()`, `get_available_equipment()`, `get_exercise_library()`, `calculate_workout_volume()`, `save_workout_plan()`.
+  * **Human-in-the-Loop Approval**: Drafts persist as `PENDING_APPROVAL` and are activated only after explicit user approval in the UI (`APPROVE & SAVE` / `REJECT`).
 
-### 3. 🔥 Cybernetic Profile Dashboard (Streaks & Gamified Achievements)
-* **BMR & TDEE Computations**: Automatically calculates Basal Metabolic Rate and Total Daily Energy Expenditure using Mifflin-St Jeor formulas.
-* **Dynamic Streak Tracking**: Tracks consecutive active days based on calorie and protein compliance.
-* **Gamified Badges**: Unlocks unique achievement badges (e.g. *Protein Pro*, *Calorie Sharp*, *Clean Eater*, *Week Warrior*) dynamically from database logs.
+### Phase 3 — Progress Analysis Agent
+* **Implementation**: [`backend/app/agents/progress_coach.py`](backend/app/agents/progress_coach.py).
+* **Capabilities**:
+  * Grounded strictly in database telemetry (`workout_history`, `daily_activities`, `form_performance_logs`) — returns `hasRealData: false` when empty rather than fabricating stats.
+  * **Tools**: `get_weekly_workout_stats()`, `compare_workout_performance()`, `calculate_consistency()`, and evidence-backed summary synthesis persisted to `user_progress`.
+  * Detects training plateaus (<2% volume variance across recent sessions) and computes 28-day adherence %.
 
-### 4. 🤖 AI Coach Planner
-* **Tailored Workouts**: Generates a muscle-targeted workout split matching injury history, goals, and equipment.
-* **Macro-Matched Meal Plans**: Creates complete daily meal blueprints (veg/non-veg) fitting the user's targeted calorie budget.
+### Phase 4 — Upgraded Exercise Form Intelligence
+* **On-Device ML Kit**: [`lib/features/computer_vision/domain/services/form_analyzer_service.dart`](lib/features/computer_vision/domain/services/form_analyzer_service.dart) evaluates 30+ exercises with joint-angle tracking and emits structured CV telemetry:
+  ```json
+  {
+    "exercise": "squat",
+    "rep_count": 12,
+    "form_issues": ["forward_lean"],
+    "quality_score": 82,
+    "joint_angles": {"min_knee_angle": 88.5, "min_torso_angle": 46.2}
+  }
+  ```
+* **AI Coaching & Telemetry Persistence**: [`backend/app/agents/vision_coach.py`](backend/app/agents/vision_coach.py) and [`backend/app/api/vision.py`](backend/app/api/vision.py) store `FormPerformanceLog` records (`POST /vision/form-session`, `GET /vision/form-history`) and generate biomechanical explanations, corrective cues, and historical averages displayed in [`ai_vision_trainer_screen.dart`](lib/features/computer_vision/presentation/screens/ai_vision_trainer_screen.dart).
 
----
+### Phase 5 — Nutrition Assistant
+* **Implementation**: [`backend/app/agents/nutrition_agent.py`](backend/app/agents/nutrition_agent.py), [`backend/app/api/nutrition.py`](backend/app/api/nutrition.py), [`add_meal_screen.dart`](lib/features/nutrition/presentation/screens/add_meal_screen.dart).
+* **Tools**: `analyze_food_image()`, `get_nutrition_information()`, `save_meal_log()`, `get_daily_nutrition_summary()`.
+* **Uncertainty & User Calibration**: Photo estimates explicitly report portion range (`~380g ± 70g`), calorie range, uncertainty %, and editable fields. Logs record `userCorrected` and `originalAiEstimateJson` in `nutrition_logs`.
 
-## 📂 Workspace Structure & Code Tour
+### Phase 6 — Fitness RAG Knowledge Base
+* **Implementation**: [`backend/app/rag/corpus.py`](backend/app/rag/corpus.py), [`backend/app/rag/chunker.py`](backend/app/rag/chunker.py), [`backend/app/rag/vector_store.py`](backend/app/rag/vector_store.py), [`backend/app/api/rag.py`](backend/app/api/rag.py).
+* **Pipeline**: Overlapping word chunking, 128-dim semantic embeddings (with optional Gemini `text-embedding-004`), cosine-similarity retrieval (Qdrant REST integration when `QDRANT_URL` is configured + SQLite/PostgreSQL storage in `fitness_knowledge_chunks`), grounded answer synthesis with citations, and automated RAG evaluation (`GET /rag/evaluate` reporting `hitRateAt3`, `mrr`, `avgGroundedness`).
 
-The project is structured with modern Clean Architecture principles for the frontend, and a modular router-service pattern for the FastAPI backend:
-
-### 📱 Frontend Layout (`lib/`)
-* **[lib/main.dart](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/lib/main.dart)**: Entrypoint initializing routing, services, and Riverpod root container.
-* **[lib/router/](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/lib/router/)**: Declarative app routing configuration.
-  * **[app_router.dart](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/lib/router/app_router.dart)**: Defines routes and Auth guards redirecting unauthenticated users to the login screen.
-* **[lib/core/](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/lib/core/)**: Shared utilities, theme templates, and base services.
-  * **[dio_client.dart](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/lib/core/network/dio_client.dart)**: HTTP Client configuration using Dio.
-  * **[auth_interceptor.dart](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/lib/core/network/auth_interceptor.dart)**: Intercepts outgoing requests to attach Bearer JWT tokens and handles automated token refreshes.
-  * **[app_theme.dart](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/lib/core/theme/app_theme.dart)**: Configures the premium visual design system (Glassmorphism dark theme, custom responsive grid layouts, custom transition animations).
-* **[lib/features/](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/lib/features/)**: Functional feature domains (Data Repository -> Presentation Provider -> View Screens).
-  * **[computer_vision/](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/lib/features/computer_vision/)**: Form estimation, ML Kit models, and the live camera views.
-  * **[auth/](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/lib/features/auth/)**: User onboarding, login, register, and SMTP email OTP validation views.
-  * **[ai_coach/](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/lib/features/ai_coach/)**: Workout & meal program generation views.
-  * **[nutrition/](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/lib/features/nutrition/)**: Image uploads, food scanning, macro tracker, and history lists.
-  * **[profile/](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/lib/features/profile/)**: Badges, compliance graphs, streaks, and user settings.
-  * **[workout/](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/lib/features/workout/)**: Custom training programs, rep counts, and calendars.
-
-### 🐍 Backend Layout (`backend/`)
-* **[backend/app/main.py](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/backend/app/main.py)**: ASGI entrypoint configuring middlewares, CORS policies, health check, and route attachments.
-* **[backend/app/core/](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/backend/app/core/)**: Database connections, configurations, and core security modules.
-  * **[config.py](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/backend/app/core/config.py)**: Reads environment variables and schema settings.
-  * **[database.py](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/backend/app/core/database.py)**: Configures the asynchronous SQLAlchemy engine session.
-  * **[security.py](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/backend/app/core/security.py)**: Generates and parses JWT Access/Refresh tokens and handles password hashing.
-* **[backend/app/models/](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/backend/app/models/)**: Declarative SQLAlchemy Database models (Users, Workouts, Activities, Nutrition logs).
-* **[backend/app/schemas/](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/backend/app/schemas/)**: Pydantic models for incoming request parsing and response serialization.
-* **[backend/app/api/](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/backend/app/api/)**: REST route controllers separated by domain tag.
-* **[backend/app/services/](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/backend/app/services/)**: External service integrators.
-  * **[ai.py](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/backend/app/services/ai.py)**: Integrates Google Generative AI (Gemini Pro/Vision) for coaching plans and nutrition picture parsing.
-  * **[email.py](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/backend/app/services/email.py)**: Dispatches SMTP email notifications containing login OTPs.
+### Phase 7 — Orchestration, Tracing, Evaluation & Deployment
+* **Unified Orchestrator**: [`backend/app/agents/orchestrator.py`](backend/app/agents/orchestrator.py) classifies user intent across Workout Planning, Progress Analysis, Nutrition, and RAG while loading user preferences and persisting multi-turn threads in `conversation_messages`.
+* **Observability & Tracing**: [`backend/app/observability/tracing.py`](backend/app/observability/tracing.py) captures spans and latencies into `agent_traces` (`GET /observability/traces`, `GET /observability/metrics`) with optional Langfuse Cloud ingestion (`LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY`).
+* **Evaluation Dataset**: [`backend/tests/eval_dataset.json`](backend/tests/eval_dataset.json) & [`backend/app/observability/evaluator.py`](backend/app/observability/evaluator.py) (`GET /observability/evaluate`).
 
 ---
 
-## 🛠️ Local Installation & Setup
+## 📂 Repository Structure
 
-### Prerequisites
-* Flutter SDK (v3.x or higher)
-* Python 3.11+
-* PostgreSQL 15+ (or run via Docker-Compose)
-* Gemini API Key ([Get one here](https://aistudio.google.com/))
-* SMTP Details (Gmail App Password or custom SMTP provider)
+```text
+SYNAPSE_FITNESS-main/
+├── Dockerfile                        # Root container image (port $PORT)
+├── render.yaml                       # Render deployment blueprint
+├── railway.json                      # Railway deployment spec
+├── docker-compose.yml                # pgvector Postgres + Qdrant + FastAPI AI backend
+├── pubspec.yaml                      # Flutter packages (Riverpod, GoRouter, Dio, ML Kit, TTS)
+├── lib/
+│   ├── main.dart                     # App entrypoint
+│   ├── router/app_router.dart        # GoRouter navigation & routes
+│   ├── core/
+│   │   ├── network/
+│   │   │   ├── dio_client.dart       # Render cloud client + emulator/legacy 404 fallback
+│   │   │   └── auth_interceptor.dart # Bearer JWT attachment & refresh flow
+│   │   └── theme/
+│   │       ├── app_theme.dart        # Cybernetic dark theme (#0F1210, #1A1D1A, #39FF14)
+│   │       └── neu_widgets.dart      # Shared UI primitives matching cybernetic theme
+│   └── features/
+│       ├── ai_coach/                 # 4-tab Agentic AI Hub (Chat, Planner, Progress, RAG)
+│       ├── auth/                     # Splash, Login/Register, OTP & demo login support
+│       ├── computer_vision/          # ML Kit pose skeleton, form analyzer, tutorials
+│       ├── nutrition/                # Meal photo scan with uncertainty, manual log, macro dashboard
+│       ├── profile/                  # BMR/TDEE stats, goals, streaks, badges, fitness profile
+│       └── workout/                  # Dashboard, activity metrics, workout logging, history
+└── backend/
+    ├── Dockerfile                    # Backend container image
+    ├── requirements.txt              # FastAPI, SQLAlchemy, asyncpg, aiosqlite, Gemini SDK, httpx
+    ├── alembic/                      # Database migration config
+    ├── tests/
+    │   ├── test_api.py               # End-to-end tests covering Phases 1–7
+    │   └── eval_dataset.json         # Agent & RAG evaluation cases
+    └── app/
+        ├── main.py                   # FastAPI lifespan, auto-seeding, dual router mounting
+        ├── core/                     # Config settings, async SQLAlchemy engine, JWT/bcrypt
+        ├── models/                   # User, UserFitnessProfile, Workout*, Nutrition*, Agent*
+        ├── schemas/                  # Auth, User, Workout, Nutrition, Activity schemas
+        ├── api/                      # auth, users, workouts, nutrition, activity, ai, analytics,
+        │                             # foundation, vision, rag, agents
+        ├── agents/                   # graph, schemas, tools, orchestrator, workout_planner,
+        │                             # progress_coach, vision_coach, nutrition_agent
+        ├── rag/                      # corpus, chunker, vector_store
+        ├── observability/            # tracing (Langfuse-compatible), evaluator
+        └── services/                 # seed, email (Brevo/SMTP), legacy AI helpers
+```
 
 ---
 
-### Step 1: Clone the Project
+## 🛠️ Local Setup & Running
+
+### 1. Backend (FastAPI + SQLite / PostgreSQL)
+
+#### Option A: Python Virtual Environment (Quickest)
 ```bash
-git clone https://github.com/your-username/fit_AI.git
-cd fit_AI
+cd backend
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
+* By default, `backend/app/core/config.py` falls back cleanly to SQLite (`sqlite+aiosqlite:///./fitai.db`) if PostgreSQL is unreachable, and seeds curated exercises, foods, the fitness RAG index, and a verified demo user (`demo@synapse.ai` / `password123`).
 
----
-
-### Step 2: Spin Up Backend (FastAPI)
-
-#### A. Traditional Setup (Virtual Env)
-1. **Navigate to backend and create virtual environment**:
-   ```bash
-   cd backend
-   python3 -m venv venv
-   source venv/bin/activate
-   ```
-2. **Install requirements**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. **Configure Environment variables**: Create a `.env` file inside the `backend/` folder:
-   ```env
-   PROJECT_NAME="Synapse Fitness AI"
-   API_V1_STR="/api/v1"
-   
-   # PostgreSQL Connection
-   DATABASE_URL="postgresql+asyncpg://fitai_user:fitai_password@localhost:5432/fitai_db"
-   
-   # JWT & Security
-   JWT_SECRET="generate_a_random_jwt_secret_hex"
-   JWT_REFRESH_SECRET="generate_a_random_refresh_secret_hex"
-   ACCESS_TOKEN_EXPIRE_MINUTES=60
-   
-   # Google Gemini API
-   GEMINI_API_KEY="AIzaSyYourGeminiAPIKeyHere"
-   
-   # SMTP Email Details for OTP
-   SMTP_HOST="smtp.gmail.com"
-   SMTP_PORT=587
-   SMTP_USER="your-email@gmail.com"
-   SMTP_PASS="your-gmail-app-password"
-   SMTP_FROM="your-email@gmail.com"
-   ```
-4. **Run DB Migrations**: Run Alembic migrations to initialize database schema:
-   ```bash
-   alembic upgrade head
-   ```
-5. **Start server**:
-   ```bash
-   uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-   ```
-
-#### B. Docker Setup
-Use Docker-compose to spin up PostgreSQL and FastAPI simultaneously:
+#### Option B: Docker Compose (`pgvector` + `Qdrant` + `Backend`)
 ```bash
 docker-compose up -d --build
 ```
-> [!NOTE]
-> The backend container uses the configurations from your `backend/.env` file. Keep this configured!
+Starts PostgreSQL 15 (`pgvector/pgvector:pg15` on `5432`), Qdrant (`6333`), and the FastAPI backend (`8000`).
+
+#### Optional Environment Variables (`backend/.env`)
+```env
+DATABASE_URL="sqlite+aiosqlite:///./fitai.db"
+GEMINI_API_KEY="your_gemini_api_key"       # Enables live Gemini 2.5 Flash function calling & vision
+QDRANT_URL="http://localhost:6333"         # Optional Qdrant vector backend
+LANGFUSE_PUBLIC_KEY=""                     # Optional Langfuse tracing
+LANGFUSE_SECRET_KEY=""
+LANGFUSE_HOST="https://cloud.langfuse.com"
+BREVO_API_KEY=""                           # Optional transactional OTP email
+```
 
 ---
 
-### Step 3: Run Mobile Client (Flutter)
+### 2. Mobile App (Flutter)
 
-1. **Verify target simulator or device connection**:
-   ```bash
-   flutter devices
-   ```
-2. **Update API Base Url**:
-   * For the Android Emulator, update the `baseUrl` in **[dio_client.dart](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/lib/core/network/dio_client.dart)** to point to `http://10.0.2.2:8000/api/v1`.
-   * For iOS Simulator or physical devices on the same Wi-Fi, update to `http://YOUR_LOCAL_IP:8000/api/v1`.
-3. **Install dependencies**:
-   ```bash
-   flutter pub get
-   ```
-4. **Generate Code models**: Generates Freezed and JSON serializable classes:
-   ```bash
-   flutter pub run build_runner build --delete-conflicting-outputs
-   ```
-5. **Run the App**:
-   ```bash
-   flutter run
-   ```
+```bash
+flutter pub get
+flutter run
+```
+
+#### Networking & Backend URL
+* Configured in [`lib/core/network/dio_client.dart`](lib/core/network/dio_client.dart) to target `https://synapse-fitness.onrender.com`.
+* When Render has not yet deployed newly added routes (`404`), `_PhaseRouteFallbackInterceptor` automatically falls back to `http://10.0.2.2:8000` on Android emulators or adapts legacy Render endpoints.
+
+#### Building Android Release APKs
+```bash
+# Universal APK (~116 MB):
+flutter build apk --release
+
+# Smaller per-ABI APKs (use app-arm64-v8a-release.apk for modern phones):
+flutter build apk --split-per-abi
+
+# Install onto connected Android phone/emulator:
+adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+```
 
 ---
 
 ## 🧪 Testing & Verification
 
-### Backend Tests
-Verify database connections, security models, and route responses:
+### Backend End-to-End Tests (Phases 1–7)
 ```bash
 cd backend
-pytest
+./venv/bin/python -m unittest tests/test_api.py -v
 ```
+Covers health check, fitness profiles & exercise library, workout history tracking, workout planning agent + human approval, DB-grounded progress analysis, structured vision form coaching, meal uncertainty + user correction logging, RAG retrieval + evaluation, and unified orchestrator + tracing.
 
-### Frontend Static Analysis & Tests
-Maintain code styling guidelines:
+### Frontend Static Analysis
 ```bash
-flutter analyze
-flutter test
+flutter analyze --no-pub
 ```
 
 ---
 
-## ⚡ Cloud Deployment (Railway Ready)
-
-This repository includes a preconfigured **[railway.json](file:///Users/maniksangra/AndroidStudioProjects/fit_AI/railway.json)** specification file.
-
-1. Create a project in your **Railway Console**.
-2. Connect this repository clone to your Railway Project.
-3. Railway automatically recognizes the docker config file inside the backend directory.
-4. Bind a **PostgreSQL Database** addon service inside Railway.
-5. Set environment variables on the backend service page (`DATABASE_URL` -> `${{Postgres.DATABASE_URL}}`, `GEMINI_API_KEY`, etc.).
-6. The app will build automatically and host your API securely!
-
----
-
-## 📄 License
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+## ☁️ Cloud Deployment (Render)
+1. Repository includes both root [`Dockerfile`](Dockerfile), [`backend/Dockerfile`](backend/Dockerfile), and [`render.yaml`](render.yaml).
+2. Connect the repository to a Web Service on **Render**, set optional `GEMINI_API_KEY` and `DATABASE_URL` environment variables, and deploy from `main`.
+3. Startup runs non-blocking schema checks (`create_all` + `ensure_schema_columns`) and automatically falls back to SQLite if an external database times out after 5 seconds.
