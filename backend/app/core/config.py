@@ -23,6 +23,13 @@ class Settings(BaseSettings):
     # Gemini AI
     GEMINI_API_KEY: str = "dev_dummy_key"
 
+    # Optional Vector Store & Observability (Phase 6 & 7)
+    QDRANT_URL: Optional[str] = None
+    QDRANT_API_KEY: Optional[str] = None
+    LANGFUSE_PUBLIC_KEY: Optional[str] = None
+    LANGFUSE_SECRET_KEY: Optional[str] = None
+    LANGFUSE_HOST: str = "https://cloud.langfuse.com"
+
     # This pulls from the .env file if available, otherwise uses defaults
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=True, extra="ignore")
 

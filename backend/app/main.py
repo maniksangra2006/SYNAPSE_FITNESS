@@ -5,15 +5,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.database import engine, Base, AsyncSessionLocal
 import app.models
-from app.api import auth, users, workouts, nutrition, ai, analytics, activity
+from app.api import auth, users, workouts, nutrition, ai, analytics, activity, foundation, vision, rag, agents
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     import app.core.database as db_mod
+    from app.services.seed import ensure_schema_columns, seed_initial_data
+    from app.rag.vector_store import ensure_knowledge_base_indexed
+
     try:
         async with asyncio.timeout(5):
             async with db_mod.engine.begin() as conn:
                 await conn.run_sync(Base.metadata.create_all)
+                await ensure_schema_columns(conn)
     except Exception as e:
         print(f"[STARTUP WARNING] Primary database failed: {e}. Falling back to SQLite.")
         from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
@@ -26,8 +30,9 @@ async def lifespan(app: FastAPI):
         )
         async with db_mod.engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+            await ensure_schema_columns(conn)
     
-    # Auto-seed verified demo user for presentations
+    # Auto-seed verified demo user, ExerciseLibrary, Foods, and Fitness RAG index
     from app.models.user import User
     from app.core.security import get_password_hash
     from sqlalchemy.future import select
@@ -53,8 +58,10 @@ async def lifespan(app: FastAPI):
                 )
                 session.add(demo_user)
                 await session.commit()
+            await seed_initial_data(session)
+            await ensure_knowledge_base_indexed(session)
     except Exception as e:
-        print(f"[STARTUP WARNING] Demo user seeding failed: {e}")
+        print(f"[STARTUP WARNING] Initial seeding failed: {e}")
     yield
 
 app = FastAPI(
@@ -89,3 +96,7 @@ for pfx in [settings.API_V1_STR, ""]:
     app.include_router(activity.router, prefix=f"{pfx}/activity", tags=["activity"])
     app.include_router(ai.router, prefix=f"{pfx}/ai", tags=["ai"])
     app.include_router(analytics.router, prefix=f"{pfx}/analytics", tags=["analytics"])
+    app.include_router(foundation.router, prefix=f"{pfx}", tags=["foundation"])
+    app.include_router(vision.router, prefix=f"{pfx}/vision", tags=["vision"])
+    app.include_router(rag.router, prefix=f"{pfx}/rag", tags=["rag"])
+    app.include_router(agents.router, prefix=f"{pfx}", tags=["agents"])

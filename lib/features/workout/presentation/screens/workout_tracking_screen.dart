@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/neu_widgets.dart';
 import '../../../computer_vision/domain/services/pose_detector_service.dart';
 import '../../../computer_vision/domain/services/rep_counter_service.dart';
 import '../../../computer_vision/presentation/widgets/camera_view.dart';
@@ -229,35 +230,18 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
                   const Spacer(),
                   
                   // Action Button
-                  GestureDetector(
+                  NeuButton(
+                    height: 60,
+                    isAccentFilled: !_isTracking,
+                    accentColor: _isTracking ? Colors.redAccent : AppTheme.neonGreen,
                     onTap: _toggleTracking,
-                    child: Container(
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: _isTracking ? Colors.red.withOpacity(0.1) : AppTheme.neonGreen.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: _isTracking ? Colors.red : AppTheme.neonGreen,
-                          width: 2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _isTracking ? Colors.red.withOpacity(0.2) : AppTheme.neonGreen.withOpacity(0.2),
-                            blurRadius: 15,
-                            spreadRadius: 1,
-                          )
-                        ],
-                      ),
-                      child: Center(
-                        child: Text(
-                          _isTracking ? 'TERMINATE_TRACKING' : 'INITIALIZE_TRACKING',
-                          style: GoogleFonts.orbitron(
-                            color: _isTracking ? Colors.red : AppTheme.neonGreen,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.5,
-                          ),
-                        ),
+                    child: Text(
+                      _isTracking ? 'TERMINATE_TRACKING' : 'INITIALIZE_TRACKING',
+                      style: GoogleFonts.orbitron(
+                        color: _isTracking ? Colors.redAccent : Colors.black,
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.5,
                       ),
                     ),
                   ),
@@ -273,19 +257,11 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
   Widget _buildMetricDial(String label, String value) {
     return Column(
       children: [
-        Container(
+        NeuContainer(
           width: 100,
           height: 100,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: AppTheme.neonGreen.withOpacity(0.3), width: 4),
-            boxShadow: [
-              BoxShadow(
-                color: AppTheme.neonGreen.withOpacity(0.1),
-                blurRadius: 20,
-              )
-            ],
-          ),
+          borderRadius: 50,
+          accentColor: AppTheme.neonGreen,
           child: Center(
             child: Text(
               value,

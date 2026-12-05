@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/neu_widgets.dart';
 import '../providers/activity_provider.dart';
 import '../../../nutrition/presentation/screens/add_meal_screen.dart';
 import '../../../nutrition/presentation/screens/meal_log_choice_sheet.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../ai_coach/presentation/providers/ai_provider.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({Key? key}) : super(key: key);
@@ -26,20 +28,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _buildStatCard(String title, String value, IconData icon, {Color color = AppTheme.neonGreen, VoidCallback? onAdd}) {
-    return Container(
+    return NeuContainer(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.fieldBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.2)),
-        boxShadow: [
-          BoxShadow(
-            color: color.withOpacity(0.05),
-            blurRadius: 10,
-            spreadRadius: 1,
-          )
-        ],
-      ),
+      borderRadius: 18,
+      accentColor: color.withValues(alpha: 0.45),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -48,38 +40,25 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             children: [
               Row(
                 children: [
-                  Icon(icon, color: color, size: 20),
+                  Icon(icon, color: color, size: 19),
                   const SizedBox(width: 8),
                   Text(
                     title,
                     style: GoogleFonts.orbitron(
-                      color: Colors.grey,
-                      fontSize: 10,
+                      color: AppTheme.textMuted,
+                      fontSize: 9.5,
                       fontWeight: FontWeight.bold,
-                      letterSpacing: 1.2,
+                      letterSpacing: 1.1,
                     ),
                   ),
                 ],
               ),
               if (onAdd != null)
-                SizedBox(
-                  width: 32,
-                  height: 32,
-                  child: IconButton(
-                    padding: EdgeInsets.zero,
-                    onPressed: () {
-                      print("Add button tapped for $title");
-                      onAdd();
-                    },
-                    icon: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: color.withOpacity(0.2),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(Icons.add, color: color, size: 16),
-                    ),
-                  ),
+                NeuIconButton(
+                  icon: Icons.add,
+                  color: color,
+                  size: 30,
+                  onTap: onAdd,
                 ),
             ],
           ),
@@ -93,6 +72,159 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAgentTile(String title, String subtitle, IconData icon, Color color, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: NeuContainer(
+        padding: const EdgeInsets.all(14),
+        borderRadius: 18,
+        accentColor: color.withValues(alpha: 0.45),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                NeuContainer(
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
+                  depth: 3,
+                  isConcave: true,
+                  child: Center(child: Icon(icon, color: color, size: 18)),
+                ),
+                Icon(Icons.arrow_forward_ios, color: color.withValues(alpha: 0.7), size: 14),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: GoogleFonts.orbitron(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: GoogleFonts.rajdhani(color: AppTheme.textMuted, fontSize: 12),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showLogWorkoutSheet(BuildContext context) {
+    final nameCtrl = TextEditingController(text: 'Upper Hypertrophy');
+    final setsCtrl = TextEditingController(text: '12');
+    final repsCtrl = TextEditingController(text: '96');
+    final volCtrl = TextEditingController(text: '4800');
+    String status = 'COMPLETED';
+    int rating = 5;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.darkBg,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 28),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('LOG WORKOUT HISTORY', style: GoogleFonts.orbitron(color: AppTheme.neonGreen, fontSize: 14, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 16),
+                NeuTextField(controller: nameCtrl, label: 'WORKOUT NAME', icon: Icons.fitness_center),
+                const SizedBox(height: 12),
+                Row(
+                  children: ['COMPLETED', 'MODIFIED', 'SKIPPED'].map((s) {
+                    final selected = status == s;
+                    return Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: NeuButton(
+                          isAccentFilled: selected,
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          onTap: () => setModalState(() => status = s),
+                          child: Text(
+                            s,
+                            style: GoogleFonts.orbitron(
+                              color: selected ? Colors.black : Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(child: NeuTextField(controller: setsCtrl, label: 'SETS', keyboardType: TextInputType.number)),
+                    const SizedBox(width: 10),
+                    Expanded(child: NeuTextField(controller: repsCtrl, label: 'REPS', keyboardType: TextInputType.number)),
+                    const SizedBox(width: 10),
+                    Expanded(child: NeuTextField(controller: volCtrl, label: 'VOL (kg)', keyboardType: TextInputType.number)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Text('RATING:', style: GoogleFonts.orbitron(color: AppTheme.textMuted, fontSize: 11)),
+                    const SizedBox(width: 8),
+                    ...List.generate(5, (i) => GestureDetector(
+                      onTap: () => setModalState(() => rating = i + 1),
+                      child: Icon(i < rating ? Icons.star : Icons.star_border, color: AppTheme.neonGreen, size: 22),
+                    )),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                NeuButton(
+                  isAccentFilled: true,
+                  onTap: () async {
+                    try {
+                      await ref.read(aiRepositoryProvider).logWorkoutHistory({
+                        'workoutName': nameCtrl.text.trim(),
+                        'status': status,
+                        'plannedSets': int.tryParse(setsCtrl.text) ?? 12,
+                        'completedSets': status == 'SKIPPED' ? 0 : (int.tryParse(setsCtrl.text) ?? 12),
+                        'completedReps': status == 'SKIPPED' ? 0 : (int.tryParse(repsCtrl.text) ?? 96),
+                        'totalVolume': status == 'SKIPPED' ? 0.0 : (double.tryParse(volCtrl.text) ?? 4800.0),
+                        'durationMinutes': status == 'SKIPPED' ? 0 : 45,
+                        'userFeedbackScore': rating,
+                      });
+                      if (ctx.mounted) {
+                        Navigator.pop(ctx);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Workout logged to history!'), backgroundColor: AppTheme.neonGreen),
+                        );
+                      }
+                    } catch (e) {
+                      if (ctx.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                      }
+                    }
+                  },
+                  child: Text('SAVE SESSION', style: GoogleFonts.orbitron(color: Colors.black, fontWeight: FontWeight.bold)),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -348,6 +480,49 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         _buildStatCard('PROTEIN (g)', protein, Icons.fitness_center, color: Colors.redAccent),
                         _buildStatCard('CARBS (g)', carbs, Icons.grain, color: Colors.amberAccent),
                         _buildStatCard('FATS (g)', fat, Icons.opacity, color: Colors.purpleAccent),
+                      ],
+                    ),
+
+                    const SizedBox(height: 36),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'AGENTIC_AI_SUITE',
+                          style: GoogleFonts.orbitron(
+                            color: Colors.grey,
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.5,
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => _showLogWorkoutSheet(context),
+                          icon: const Icon(Icons.add_task, color: AppTheme.neonGreen, size: 16),
+                          label: Text(
+                            'LOG WORKOUT',
+                            style: GoogleFonts.orbitron(
+                              color: AppTheme.neonGreen,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    GridView.count(
+                      crossAxisCount: 2,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 16,
+                      crossAxisSpacing: 16,
+                      childAspectRatio: 1.35,
+                      children: [
+                        _buildAgentTile('WORKOUT AGENT', 'Personalized split & approval', Icons.auto_fix_high, AppTheme.neonGreen, () => context.push('/ai-coach?tab=1')),
+                        _buildAgentTile('PROGRESS COACH', 'Plateaus & real volume stats', Icons.insights, Colors.cyanAccent, () => context.push('/ai-coach?tab=2')),
+                        _buildAgentTile('FITNESS RAG', 'Science-backed Q&A + cites', Icons.menu_book, Colors.orangeAccent, () => context.push('/ai-coach?tab=3')),
+                        _buildAgentTile('VISION TRAINER', 'ML Kit rep & form intelligence', Icons.videocam, Colors.purpleAccent, () => context.push('/exercise-tutorial')),
                       ],
                     ),
                   ],

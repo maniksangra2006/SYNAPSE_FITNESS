@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/neu_widgets.dart';
 import '../providers/profile_provider.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -246,14 +247,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
           ),
           const SizedBox(height: 16),
 
-          // Streak Panel
-          Container(
+          // Streak Panel (Neumorphic)
+          NeuContainer(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            decoration: BoxDecoration(
-              color: AppTheme.fieldBg,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.redAccent.withOpacity(0.2)),
-            ),
+            borderRadius: 18,
+            accentColor: Colors.redAccent.withValues(alpha: 0.45),
             child: Row(
               children: [
                 Container(
@@ -320,13 +318,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
 
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Container(
+                child: NeuContainer(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppTheme.fieldBg,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppTheme.fieldBorder),
-                  ),
+                  borderRadius: 14,
                   child: Column(
                     children: [
                       Row(
@@ -343,15 +337,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                         ],
                       ),
                       const SizedBox(height: 10),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: LinearProgressIndicator(
-                          value: pct,
-                          minHeight: 6,
-                          backgroundColor: AppTheme.darkBg,
-                          valueColor: AlwaysStoppedAnimation<Color>(color),
-                        ),
-                      ),
+                      NeuProgressBar(value: pct, color: color, height: 8),
                     ],
                   ),
                 ),
@@ -435,13 +421,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   }
 
   Widget _buildMetricDashboardCard(String title, String value, String subtitle, IconData icon, Color color) {
-    return Container(
+    return NeuContainer(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.fieldBg,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withOpacity(0.25)),
-      ),
+      borderRadius: 18,
+      accentColor: color.withValues(alpha: 0.45),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -499,36 +482,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
           _buildInputField('TARGET BODY WEIGHT', 'kg', _goalWeightController),
           const SizedBox(height: 36),
 
-          GestureDetector(
+          NeuButton(
+            height: 55,
+            isAccentFilled: true,
             onTap: _isSavingGoals ? null : _updateNutritionGoals,
-            child: Container(
-              height: 55,
-              decoration: BoxDecoration(
-                color: _isSavingGoals ? Colors.grey : AppTheme.neonGreen,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  if (!_isSavingGoals)
-                    BoxShadow(
-                      color: AppTheme.neonGreen.withOpacity(0.3),
-                      blurRadius: 15,
-                      offset: const Offset(0, 4),
-                    )
-                ],
-              ),
-              child: Center(
-                child: _isSavingGoals
-                    ? const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
-                    : Text(
-                        'SAVE OBJECTIVES',
-                        style: GoogleFonts.orbitron(
-                          color: Colors.black,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.5,
-                        ),
-                      ),
-              ),
-            ),
+            child: _isSavingGoals
+                ? const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
+                : Text(
+                    'SAVE OBJECTIVES',
+                    style: GoogleFonts.orbitron(
+                      color: Colors.black,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
           ),
         ],
       ),
@@ -565,16 +533,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
         final b = staticBadges[idx];
         final isEarned = activeIds.contains(b['id']);
 
-        return Container(
+        return NeuContainer(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppTheme.fieldBg,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isEarned ? AppTheme.neonGreen.withOpacity(0.4) : AppTheme.fieldBorder,
-              width: isEarned ? 2 : 1,
-            ),
-          ),
+          borderRadius: 20,
+          isConcave: !isEarned,
+          accentColor: isEarned ? AppTheme.neonGreen : null,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -661,36 +624,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
           _buildGoalSelector('STRENGTH_ENDURANCE'),
 
           const SizedBox(height: 48),
-          GestureDetector(
+          NeuButton(
+            height: 55,
+            isAccentFilled: true,
             onTap: _isSavingProfile ? null : _updateProfileStats,
-            child: Container(
-              height: 55,
-              decoration: BoxDecoration(
-                color: _isSavingProfile ? Colors.grey : AppTheme.neonGreen,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  if (!_isSavingProfile)
-                    BoxShadow(
-                      color: AppTheme.neonGreen.withOpacity(0.4),
-                      blurRadius: 15,
-                      offset: const Offset(0, 4),
-                    )
-                ],
-              ),
-              child: Center(
-                child: _isSavingProfile
-                    ? const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
-                    : Text(
-                        'UPDATE PROFILE',
-                        style: GoogleFonts.orbitron(
-                          color: Colors.black,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.5,
-                        ),
-                      ),
-              ),
-            ),
+            child: _isSavingProfile
+                ? const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
+                : Text(
+                    'UPDATE PROFILE',
+                    style: GoogleFonts.orbitron(
+                      color: Colors.black,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
           ),
         ],
       ),
@@ -708,12 +656,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
           style: GoogleFonts.orbitron(color: Colors.grey, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1),
         ),
         const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: AppTheme.fieldBg,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppTheme.fieldBorder),
-          ),
+        NeuContainer(
+          isConcave: true,
+          borderRadius: 12,
           child: Row(
             children: [
               Expanded(
@@ -746,16 +691,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
     final isSelected = _selectedGoal == goal;
     return GestureDetector(
       onTap: () => setState(() => _selectedGoal = goal),
-      child: Container(
+      child: NeuContainer(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: isSelected ? AppTheme.neonGreen.withOpacity(0.1) : AppTheme.fieldBg,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? AppTheme.neonGreen : AppTheme.fieldBorder,
-            width: isSelected ? 2 : 1,
-          ),
-        ),
+        borderRadius: 14,
+        isConcave: isSelected,
+        accentColor: isSelected ? AppTheme.neonGreen : null,
         child: Row(
           children: [
             Icon(

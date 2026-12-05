@@ -44,7 +44,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/ai-coach',
-        builder: (context, state) => const AiCoachScreen(),
+        builder: (context, state) {
+          final tab = int.tryParse(state.uri.queryParameters['tab'] ?? '0') ?? 0;
+          return AiCoachScreen(initialTab: tab);
+        },
       ),
       GoRoute(
         path: '/nutrition',

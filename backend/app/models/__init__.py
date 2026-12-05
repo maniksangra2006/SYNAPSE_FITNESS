@@ -1,7 +1,17 @@
 from app.core.database import Base
-from .user import User, UserGoal, Notification, AIRecommendation
-from .workout import Exercise, WorkoutPlan, WorkoutSession, ExerciseLog
-from .nutrition import Food, Meal, MealFood
+from .user import User, UserGoal, Notification, AIRecommendation, UserFitnessProfile
+from .workout import (
+    Exercise,
+    ExerciseLibrary,
+    WorkoutPlan,
+    WorkoutSession,
+    ExerciseLog,
+    WorkoutHistory,
+    UserProgress,
+    FormPerformanceLog,
+)
+from .nutrition import Food, Meal, MealFood, NutritionLog
 from .activity import DailyActivity
+from .agent import ConversationMessage, AgentTrace, FitnessKnowledgeChunk
 
-# All models must be imported here for Alembic to auto-generate migrations properly.
+# All models must be imported here for Alembic and create_all() properly.

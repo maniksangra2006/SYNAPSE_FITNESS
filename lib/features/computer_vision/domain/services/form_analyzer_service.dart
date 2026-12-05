@@ -20,8 +20,44 @@ class FormAnalyzerService {
   double _formScore = 100.0;
   bool _wasDown = false;
   int _holdFrames = 0; // for static exercises like plank
+  final Set<String> _formIssues = {};
+  final Map<String, double> _trackedAngles = {};
 
   // ─── Utils ──────────────────────────────────────────────────────────────────
+
+  void _recordAngle(String key, double value) {
+    final prev = _trackedAngles[key];
+    if (prev == null) {
+      _trackedAngles[key] = double.parse(value.toStringAsFixed(1));
+    } else if (key.startsWith('min_')) {
+      _trackedAngles[key] = double.parse(math.min(prev, value).toStringAsFixed(1));
+    } else {
+      _trackedAngles[key] = double.parse(math.max(prev, value).toStringAsFixed(1));
+    }
+  }
+
+  void _classifyIssue(String msg, {String? issueTag}) {
+    if (issueTag != null && issueTag.isNotEmpty) {
+      _formIssues.add(issueTag);
+      return;
+    }
+    final m = msg.toLowerCase();
+    if (m.contains('leaning too far forward') || m.contains('torso upright')) {
+      _formIssues.add('forward_lean');
+    } else if (m.contains('caving')) {
+      _formIssues.add('knee_valgus');
+    } else if (m.contains('flaring')) {
+      _formIssues.add('elbow_flare');
+    } else if (m.contains('rounding')) {
+      _formIssues.add('rounded_back');
+    } else if (m.contains('sag')) {
+      _formIssues.add('hip_sag');
+    } else if (m.contains('swing')) {
+      _formIssues.add('excessive_swing');
+    } else if (m.contains('go lower') || m.contains('deeper') || m.contains('full lockout')) {
+      _formIssues.add('shallow_depth');
+    }
+  }
 
   double _angle(PoseLandmark a, PoseLandmark b, PoseLandmark c) {
     double angle = math.atan2(c.y - b.y, c.x - b.x) -
@@ -36,14 +72,18 @@ class FormAnalyzerService {
   FormResult _good(String msg) => FormResult(
       reps: _reps, formScore: _formScore, feedback: msg, severity: FormSeverity.good);
 
-  FormResult _warn(String msg) {
+  FormResult _warn(String msg, {String? issueTag}) {
     _formScore = math.max(0, _formScore - 0.8);
+    if (!msg.contains('not visible')) {
+      _classifyIssue(msg, issueTag: issueTag);
+    }
     return FormResult(
         reps: _reps, formScore: _formScore, feedback: msg, severity: FormSeverity.warning);
   }
 
-  FormResult _error(String msg) {
+  FormResult _error(String msg, {String? issueTag}) {
     _formScore = math.max(0, _formScore - 1.5);
+    _classifyIssue(msg, issueTag: issueTag);
     return FormResult(
         reps: _reps, formScore: _formScore, feedback: msg, severity: FormSeverity.error);
   }
@@ -55,6 +95,19 @@ class FormAnalyzerService {
     _formScore = 100.0;
     _wasDown = false;
     _holdFrames = 0;
+    _formIssues.clear();
+    _trackedAngles.clear();
+  }
+
+  /// Phase 4 structured CV pipeline output sent to the AI coaching backend.
+  Map<String, dynamic> toStructuredJson(String exercise) {
+    return {
+      'exercise': exercise.toLowerCase().trim(),
+      'rep_count': _reps,
+      'form_issues': _formIssues.toList(),
+      'quality_score': _formScore.round(),
+      'joint_angles': Map<String, double>.from(_trackedAngles),
+    };
   }
 
   // ─── Entry ──────────────────────────────────────────────────────────────────
@@ -115,13 +168,15 @@ class FormAnalyzerService {
     if (hip == null || knee == null || ankle == null) return _notVisible();
 
     final kneeAngle = _angle(hip, knee, ankle);
+    _recordAngle('min_knee_angle', kneeAngle);
 
     if (kneeAngle < 100 && !_wasDown) _wasDown = true;
     if (kneeAngle > 160 && _wasDown) { _reps++; _wasDown = false; }
 
     if (shoulder != null) {
       final backAngle = _angle(shoulder, hip, knee);
-      if (backAngle < 50) return _error('Chest up! You are leaning too far forward');
+      _recordAngle('min_torso_angle', backAngle);
+      if (backAngle < 50) return _error('Chest up! You are leaning too far forward', issueTag: 'forward_lean');
     }
     if ((knee.x - ankle.x).abs() > 45) return _error('Knees caving — push them out over your toes');
     if (kneeAngle < 60)  return _warn('Too deep — watch your knee alignment');

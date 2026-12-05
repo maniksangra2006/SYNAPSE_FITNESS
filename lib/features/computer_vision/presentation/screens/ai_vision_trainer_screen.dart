@@ -6,6 +6,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/neu_widgets.dart';
+import '../../../ai_coach/presentation/providers/ai_provider.dart';
 import '../../domain/services/form_analyzer_service.dart';
 import '../widgets/camera_view.dart';
 import '../widgets/pose_painter.dart';
@@ -36,6 +38,87 @@ class _AiVisionTrainerScreenState
   String _lastSpokenFeedback = '';
   bool _isBusy = false;
   bool _ttsReady = false;
+  bool _submittingSession = false;
+
+  Future<void> _finishAndAnalyzeSet() async {
+    if (_submittingSession) return;
+    setState(() => _submittingSession = true);
+    final payload = _formAnalyzer.toStructuredJson(widget.exercise);
+    try {
+      final res = await ref.read(aiRepositoryProvider).submitFormSession(payload);
+      if (!mounted) return;
+      setState(() => _submittingSession = false);
+      showModalBottomSheet(
+        context: context,
+        backgroundColor: AppTheme.darkBg,
+        isScrollControlled: true,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (ctx) {
+          final cues = (res['corrective_cues'] as List?) ?? [];
+          final issues = (res['form_issues'] as List?) ?? [];
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 36),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'PHASE 4 FORM INTELLIGENCE REPORT',
+                  style: GoogleFonts.orbitron(color: AppTheme.neonGreen, fontSize: 13, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                NeuContainer(
+                  padding: const EdgeInsets.all(14),
+                  accentColor: AppTheme.neonGreen,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _buildStat('REPS', '${res['rep_count']}', AppTheme.neonGreen),
+                      _buildStat('SCORE', '${(res['quality_score'] as num).toInt()}/100', _severityColor),
+                      _buildStat('HIST AVG', '${res['historical_avg_score'] ?? '-'}', Colors.cyanAccent),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                if (issues.isNotEmpty) ...[
+                  Text('DETECTED ISSUES: ${issues.join(', ')}', style: GoogleFonts.orbitron(color: Colors.orangeAccent, fontSize: 11, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                ],
+                Text((res['explanation'] ?? '').toString(), style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 15.5, height: 1.4)),
+                const SizedBox(height: 12),
+                ...cues.map((c) => Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.check_circle_outline, color: AppTheme.neonGreen, size: 16),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(c.toString(), style: GoogleFonts.rajdhani(color: AppTheme.textMuted, fontSize: 14.5))),
+                        ],
+                      ),
+                    )),
+                const SizedBox(height: 16),
+                NeuButton(
+                  isAccentFilled: true,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _formAnalyzer.reset();
+                    setState(() { _reps = 0; _formScore = 100; _displayedScore = 100; _feedback = 'Get into position!'; });
+                  },
+                  child: Text('DONE / NEW SET', style: GoogleFonts.orbitron(color: Colors.black, fontWeight: FontWeight.bold)),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _submittingSession = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save form report: $e')));
+      }
+    }
+  }
 
   // Throttle TTS: don't speak more often than every 3 seconds
   DateTime _lastSpokenAt = DateTime.fromMillisecondsSinceEpoch(0);
@@ -300,6 +383,16 @@ class _AiVisionTrainerScreenState
                         _severityColor,
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 16),
+                  NeuButton(
+                    isAccentFilled: true,
+                    height: 48,
+                    onTap: _submittingSession ? null : _finishAndAnalyzeSet,
+                    child: Text(
+                      _submittingSession ? 'ANALYZING...' : 'FINISH SET & AI COACH REPORT',
+                      style: GoogleFonts.orbitron(color: Colors.black, fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ],
               ),

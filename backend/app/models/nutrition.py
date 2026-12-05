@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Float, DateTime, ForeignKey, UniqueConstraint
+from sqlalchemy import Column, String, Float, Boolean, DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 from app.models.user import generate_uuid
@@ -51,3 +51,26 @@ class MealFood(Base):
     
     meal = relationship("Meal", back_populates="foods")
     food = relationship("Food", back_populates="meals")
+
+
+class NutritionLog(Base):
+    """Phase 1 & 5 structured nutrition log tracking food items, uncertainty, and user corrections."""
+    __tablename__ = "nutrition_logs"
+
+    id = Column(String, primary_key=True, default=generate_uuid)
+    userId = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    mealId = Column(String, ForeignKey("meals.id", ondelete="SET NULL"), nullable=True)
+    mealName = Column(String, nullable=False)
+    mealType = Column(String, nullable=False, default="Snack")
+    calories = Column(Float, nullable=False, default=0.0)
+    protein = Column(Float, nullable=False, default=0.0)
+    carbs = Column(Float, nullable=False, default=0.0)
+    fat = Column(Float, nullable=False, default=0.0)
+    portionEstimate = Column(String, nullable=True)
+    uncertaintyRangeJson = Column(String, default="{}")
+    foodItemsJson = Column(String, default="[]")
+    confidenceScore = Column(Float, default=1.0)
+    imageAnalyzed = Column(Boolean, default=False)
+    userCorrected = Column(Boolean, default=False)
+    originalAiEstimateJson = Column(String, nullable=True)
+    loggedAt = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True)

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/neu_widgets.dart';
 import '../providers/activity_history_provider.dart';
 
 class ActivityHistoryScreen extends ConsumerWidget {
@@ -91,21 +92,11 @@ class ActivityHistoryScreen extends ConsumerWidget {
               final carbs = item['consumedCarbs']?.toString() ?? '0.0';
               final fat = item['consumedFat']?.toString() ?? '0.0';
 
-              return Container(
-                margin: const EdgeInsets.only(bottom: 16),
+              return NeuContainer(
+                margin: const EdgeInsets.only(bottom: 18),
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppTheme.fieldBg,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.neonGreen.withOpacity(0.2)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.neonGreen.withOpacity(0.05),
-                      blurRadius: 8,
-                      spreadRadius: 1,
-                    )
-                  ],
-                ),
+                borderRadius: 18,
+                accentColor: AppTheme.neonGreen.withValues(alpha: 0.4),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

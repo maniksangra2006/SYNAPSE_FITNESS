@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/neu_widgets.dart';
 import 'add_meal_screen.dart';
 
 class MealLogChoiceSheet extends StatelessWidget {
@@ -123,12 +124,9 @@ class _ChoiceOptionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFF141414),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: color.withOpacity(0.35), width: 1.5),
-        ),
+      child: NeuContainer(
+        borderRadius: 20,
+        accentColor: color,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

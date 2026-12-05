@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/neu_widgets.dart';
 import 'exercise_picker_screen.dart';
 import 'exercise_tutorial_screen.dart';
 
@@ -123,19 +124,9 @@ class _ChoiceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppTheme.fieldBg,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: color.withOpacity(0.35), width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: color.withOpacity(0.07),
-              blurRadius: 20,
-              spreadRadius: 2,
-            ),
-          ],
-        ),
+      child: NeuContainer(
+        borderRadius: 22,
+        accentColor: color,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

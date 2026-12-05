@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/neu_widgets.dart';
 import 'ai_vision_trainer_screen.dart';
 import 'exercise_tutorial_screen.dart';
 
@@ -239,19 +240,9 @@ class _BodyPartCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppTheme.fieldBg,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: bodyPart.color.withOpacity(0.35), width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: bodyPart.color.withOpacity(0.1),
-              blurRadius: 14,
-              spreadRadius: 1,
-            ),
-          ],
-        ),
+      child: NeuContainer(
+        borderRadius: 20,
+        accentColor: bodyPart.color,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -350,13 +341,10 @@ class _ExerciseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () => _showModeSheet(context),
-      child: Container(
+      child: NeuContainer(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-        decoration: BoxDecoration(
-          color: AppTheme.fieldBg,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withOpacity(0.25), width: 1.2),
-        ),
+        borderRadius: 16,
+        accentColor: color.withValues(alpha: 0.45),
         child: Row(
           children: [
             // Index badge

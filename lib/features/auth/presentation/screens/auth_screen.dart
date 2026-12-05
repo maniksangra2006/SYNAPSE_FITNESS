@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/neu_widgets.dart';
 import '../providers/auth_provider.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
@@ -41,11 +43,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     super.dispose();
   }
 
-  // Neon Green Color
-  final Color neonGreen = const Color(0xFF39FF14);
-  final Color darkBg = const Color(0xFF0F1210);
-  final Color fieldBg = const Color(0xFF1A1D1A);
-  final Color fieldBorder = const Color(0xFF2A2D2A);
+  // Neumorphic Theme Colors
+  final Color neonGreen = AppTheme.neonGreen;
+  final Color darkBg = AppTheme.darkBg;
+  final Color fieldBg = AppTheme.fieldBg;
+  final Color fieldBorder = AppTheme.fieldBorder;
 
   void _submitAuth() {
     final email = _emailController.text.trim();
@@ -91,42 +93,24 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   Widget _buildLogo() {
-    return Container(
+    return NeuContainer(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: fieldBg,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: neonGreen.withOpacity(0.3), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: neonGreen.withOpacity(0.1),
-            blurRadius: 20,
-            spreadRadius: 1,
-          ),
-        ],
-      ),
+      borderRadius: 22,
+      accentColor: neonGreen,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
+          NeuContainer(
             width: 58,
             height: 58,
-            decoration: BoxDecoration(
-              color: fieldBg,
-              shape: BoxShape.circle,
-              border: Border.all(color: neonGreen.withOpacity(0.4), width: 1.5),
-              boxShadow: [
-                BoxShadow(
-                  color: neonGreen.withOpacity(0.15),
-                  blurRadius: 12,
-                  spreadRadius: 1,
-                )
-              ],
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Image.asset(
-              'assets/images/app_logo.png',
-              fit: BoxFit.cover,
+            borderRadius: 29,
+            depth: 4,
+            accentColor: neonGreen,
+            child: ClipOval(
+              child: Image.asset(
+                'assets/images/app_logo.png',
+                fit: BoxFit.cover,
+              ),
             ),
           ),
           const SizedBox(width: 16),
@@ -173,27 +157,26 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   Widget _buildToggle() {
-    return Container(
-      height: 55,
-      decoration: BoxDecoration(
-        color: fieldBg,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: fieldBorder),
-      ),
+    return NeuContainer(
+      height: 56,
+      isConcave: true,
+      borderRadius: 16,
+      padding: const EdgeInsets.all(4),
       child: Row(
         children: [
           Expanded(
             child: GestureDetector(
               onTap: () => setState(() => isLogin = true),
-              child: Container(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
                 decoration: BoxDecoration(
                   color: isLogin ? neonGreen : Colors.transparent,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   boxShadow: isLogin
                       ? [
                           BoxShadow(
-                            color: neonGreen.withOpacity(0.3),
-                            blurRadius: 15,
+                            color: neonGreen.withValues(alpha: 0.35),
+                            blurRadius: 14,
                             spreadRadius: 1,
                           )
                         ]
@@ -214,15 +197,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           Expanded(
             child: GestureDetector(
               onTap: () => setState(() => isLogin = false),
-              child: Container(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
                 decoration: BoxDecoration(
                   color: !isLogin ? neonGreen : Colors.transparent,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   boxShadow: !isLogin
                       ? [
                           BoxShadow(
-                            color: neonGreen.withOpacity(0.3),
-                            blurRadius: 15,
+                            color: neonGreen.withValues(alpha: 0.35),
+                            blurRadius: 14,
                             spreadRadius: 1,
                           )
                         ]
@@ -255,59 +239,23 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     VoidCallback? onToggleVisibility,
     TextInputType keyboardType = TextInputType.text,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: GoogleFonts.orbitron(
-            color: neonGreen,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.5,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: fieldBg,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: neonGreen.withOpacity(0.3)),
-          ),
-          child: Row(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Icon(icon, color: neonGreen, size: 20),
+    return NeuTextField(
+      controller: controller,
+      label: label,
+      hint: hint,
+      icon: icon,
+      obscureText: isPassword && obscureText,
+      keyboardType: keyboardType,
+      suffixIcon: isPassword
+          ? IconButton(
+              icon: Icon(
+                obscureText ? Icons.visibility_off : Icons.visibility,
+                color: Colors.grey,
+                size: 20,
               ),
-              Expanded(
-                child: TextField(
-                  controller: controller,
-                  obscureText: isPassword && obscureText,
-                  keyboardType: keyboardType,
-                  style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 16),
-                  decoration: InputDecoration(
-                    hintText: hint,
-                    hintStyle: GoogleFonts.rajdhani(color: Colors.grey.shade700, fontSize: 16),
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                ),
-              ),
-              if (isPassword)
-                IconButton(
-                  icon: Icon(
-                    obscureText ? Icons.visibility_off : Icons.visibility,
-                    color: Colors.grey,
-                    size: 20,
-                  ),
-                  onPressed: onToggleVisibility,
-                ),
-            ],
-          ),
-        ),
-      ],
+              onPressed: onToggleVisibility,
+            )
+          : null,
     );
   }
 
@@ -413,36 +361,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 const SizedBox(height: 40),
                 
                 // Verify / Reset Button
-                GestureDetector(
+                NeuButton(
+                  height: 55,
+                  isAccentFilled: true,
                   onTap: isLoading ? null : _submitOtp,
-                  child: Container(
-                    height: 55,
-                    decoration: BoxDecoration(
-                      color: neonGreen,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: neonGreen.withOpacity(0.4),
-                          blurRadius: 15,
-                          spreadRadius: 1,
-                          offset: const Offset(0, 4),
-                        )
-                      ],
-                    ),
-                    child: Center(
-                      child: isLoading 
-                          ? const CircularProgressIndicator(color: Colors.black)
-                          : Text(
-                              isResetMode ? 'CONFIRM_RESET' : 'VERIFY_KEY',
-                              style: GoogleFonts.orbitron(
-                                color: Colors.black,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.5,
-                              ),
-                            ),
-                    ),
-                  ),
+                  child: isLoading
+                      ? const CircularProgressIndicator(color: Colors.black)
+                      : Text(
+                          isResetMode ? 'CONFIRM_RESET' : 'VERIFY_KEY',
+                          style: GoogleFonts.orbitron(
+                            color: Colors.black,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.5,
+                          ),
+                        ),
                 ),
                 
                 const SizedBox(height: 16),
@@ -562,38 +495,23 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ],
                 
                 // Primary Action Button
-                GestureDetector(
+                NeuButton(
+                  height: 55,
+                  isAccentFilled: true,
                   onTap: isLoading ? null : _submitAuth,
-                  child: Container(
-                    height: 55,
-                    decoration: BoxDecoration(
-                      color: neonGreen,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: neonGreen.withOpacity(0.4),
-                          blurRadius: 15,
-                          spreadRadius: 1,
-                          offset: const Offset(0, 4),
-                        )
-                      ],
-                    ),
-                    child: Center(
-                      child: isLoading 
-                          ? const CircularProgressIndicator(color: Colors.black)
-                          : Text(
-                              isRecoveringPassword 
-                                  ? 'SEND_RECOVERY_CODE' 
-                                  : (isLogin ? 'INITIATE_LOGIN' : 'CREATE_PROFILE'),
-                              style: GoogleFonts.orbitron(
-                                color: Colors.black,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.5,
-                              ),
-                            ),
-                    ),
-                  ),
+                  child: isLoading
+                      ? const CircularProgressIndicator(color: Colors.black)
+                      : Text(
+                          isRecoveringPassword
+                              ? 'SEND_RECOVERY_CODE'
+                              : (isLogin ? 'INITIATE_LOGIN' : 'CREATE_PROFILE'),
+                          style: GoogleFonts.orbitron(
+                            color: Colors.black,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.5,
+                          ),
+                        ),
                 ),
                 
                 if (isRecoveringPassword) ...[

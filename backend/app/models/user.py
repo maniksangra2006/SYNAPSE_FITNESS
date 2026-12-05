@@ -40,6 +40,30 @@ class User(Base):
     meals = relationship("Meal", back_populates="user", cascade="all, delete-orphan")
     notifications = relationship("Notification", back_populates="user", cascade="all, delete-orphan")
     aiRecommendations = relationship("AIRecommendation", back_populates="user", cascade="all, delete-orphan")
+    fitnessProfile = relationship("UserFitnessProfile", back_populates="user", uselist=False, cascade="all, delete-orphan")
+
+
+class UserFitnessProfile(Base):
+    """Structured user fitness goals, experience, equipment, and persistent agent preferences."""
+    __tablename__ = "user_fitness_profiles"
+
+    id = Column(String, primary_key=True, default=generate_uuid)
+    userId = Column(String, ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
+    fitnessGoal = Column(String, default="HYPERTROPHY")  # HYPERTROPHY, FAT_LOSS, STRENGTH, ENDURANCE, GENERAL_FITNESS
+    experienceLevel = Column(String, default="intermediate")  # beginner, intermediate, advanced
+    availableEquipmentJson = Column(String, default='["bodyweight", "dumbbells", "barbell"]')
+    injuriesNotes = Column(String, nullable=True)
+    weeklyTargetDays = Column(Integer, default=4)
+    sessionDurationMinutes = Column(Integer, default=45)
+    preferredSplit = Column(String, default="Push Pull Legs")
+    dietaryPreference = Column(String, default="Non-Veg")
+    coachingTone = Column(String, default="encouraging_technical")
+    preferencesJson = Column(String, default="{}")
+
+    createdAt = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updatedAt = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+    user = relationship("User", back_populates="fitnessProfile")
 
 class UserGoal(Base):
     __tablename__ = "user_goals"

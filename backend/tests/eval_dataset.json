@@ -1,0 +1,27 @@
+[
+  {
+    "id": "eval_planner_01",
+    "category": "workout_planning",
+    "input": "Chest",
+    "expectedAgent": "WorkoutPlanningAgent",
+    "assertions": ["requiresApproval", "validation_valid"]
+  },
+  {
+    "id": "eval_orchestrator_progress",
+    "category": "intent_routing",
+    "input": "Analyze my weekly workout progress and check if I have a plateau",
+    "expectedAgent": "ProgressAnalysisAgent"
+  },
+  {
+    "id": "eval_orchestrator_nutrition",
+    "category": "intent_routing",
+    "input": "How many calories and protein left today?",
+    "expectedAgent": "NutritionAssistantAgent"
+  },
+  {
+    "id": "eval_orchestrator_rag",
+    "category": "intent_routing",
+    "input": "Why does knee valgus happen in squats and how do I fix it?",
+    "expectedAgent": "FitnessRAGAgent"
+  }
+]

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/neu_widgets.dart';
 import '../providers/nutrition_provider.dart';
 import 'add_meal_screen.dart';
 import 'meal_log_choice_sheet.dart';
@@ -23,22 +24,7 @@ class NutritionScreen extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 8),
-        Container(
-          height: 8,
-          width: double.infinity,
-          decoration: BoxDecoration(color: AppTheme.darkBg, borderRadius: BorderRadius.circular(4)),
-          child: FractionallySizedBox(
-            alignment: Alignment.centerLeft,
-            widthFactor: percent,
-            child: Container(
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(4),
-                boxShadow: [BoxShadow(color: color.withOpacity(0.5), blurRadius: 5)],
-              ),
-            ),
-          ),
-        ),
+        NeuProgressBar(value: percent, color: color, height: 10),
         const SizedBox(height: 16),
       ],
     );
@@ -91,14 +77,11 @@ class NutritionScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Calorie ring
-              Container(
+              // Calorie ring (Neumorphic)
+              NeuContainer(
                 padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: AppTheme.fieldBg,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: AppTheme.fieldBorder),
-                ),
+                borderRadius: 24,
+                accentColor: AppTheme.neonGreen,
                 child: Column(
                   children: [
                     Stack(
@@ -151,14 +134,10 @@ class NutritionScreen extends ConsumerWidget {
               const SizedBox(height: 32),
               Text('AI_INSIGHT', style: GoogleFonts.orbitron(color: Colors.grey, fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
               const SizedBox(height: 16),
-              Container(
+              NeuContainer(
                 padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppTheme.fieldBg,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.neonGreen.withOpacity(0.3)),
-                  boxShadow: [BoxShadow(color: AppTheme.neonGreen.withOpacity(0.05), blurRadius: 10)],
-                ),
+                borderRadius: 16,
+                accentColor: AppTheme.neonGreen,
                 child: Row(
                   children: [
                     const Icon(Icons.auto_awesome, color: AppTheme.neonGreen),
@@ -211,13 +190,10 @@ class NutritionScreen extends ConsumerWidget {
 
   Widget _buildStatCard(String label, String value, Color color) {
     return Expanded(
-      child: Container(
+      child: NeuContainer(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-        decoration: BoxDecoration(
-          color: AppTheme.fieldBg,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withOpacity(0.3)),
-        ),
+        borderRadius: 14,
+        accentColor: color.withValues(alpha: 0.4),
         child: Column(
           children: [
             Text(value, style: GoogleFonts.rajdhani(color: color, fontSize: 22, fontWeight: FontWeight.bold)),

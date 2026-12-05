@@ -7,7 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import '../../data/repositories/nutrition_repository.dart';
+import '../../../../core/theme/neu_widgets.dart';
 import '../providers/nutrition_provider.dart';
 
 class AddMealScreen extends ConsumerStatefulWidget {
@@ -35,6 +35,11 @@ class _AddMealScreenState extends ConsumerState<AddMealScreen>
   bool _isAnalyzing = false;
   bool _aiResultReady = false;
   String? _scanError;
+  Map<String, dynamic>? _originalAiEstimate;
+  String? _portionEstimate;
+  String? _calorieRange;
+  String? _disclaimer;
+  double _uncertaintyPct = 0.0;
 
   bool _isSaving = false;
 
@@ -90,6 +95,11 @@ class _AddMealScreenState extends ConsumerState<AddMealScreen>
       _fatController.text = (result['fat'] ?? 0).toString();
 
       setState(() {
+        _originalAiEstimate = Map<String, dynamic>.from(result);
+        _portionEstimate = result['portionEstimate']?.toString();
+        _calorieRange = result['calorieRange']?.toString();
+        _disclaimer = result['disclaimer']?.toString();
+        _uncertaintyPct = (result['uncertaintyPct'] as num?)?.toDouble() ?? 18.0;
         _isAnalyzing = false;
         _aiResultReady = true;
       });
@@ -125,6 +135,11 @@ class _AddMealScreenState extends ConsumerState<AddMealScreen>
         protein: protein,
         carbs: carbs,
         fat: fat,
+        portionEstimate: _portionEstimate,
+        uncertaintyPct: _uncertaintyPct,
+        foodItems: (_originalAiEstimate?['items'] as List?) ?? const [],
+        imageAnalyzed: _aiResultReady,
+        originalAiEstimate: _originalAiEstimate,
       );
 
       // Refresh today's totals
@@ -268,15 +283,43 @@ class _AddMealScreenState extends ConsumerState<AddMealScreen>
             ),
           ],
 
-          // AI Results (editable)
+          // AI Results (editable with uncertainty notice)
           if (_aiResultReady) ...[
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                const Icon(Icons.auto_awesome, color: AppTheme.neonGreen, size: 18),
-                const SizedBox(width: 8),
-                Text('AI ESTIMATE — Edit if needed', style: GoogleFonts.orbitron(color: AppTheme.neonGreen, fontSize: 12, fontWeight: FontWeight.bold)),
-              ],
+            const SizedBox(height: 20),
+            NeuContainer(
+              padding: const EdgeInsets.all(14),
+              accentColor: Colors.amberAccent,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.auto_awesome, color: AppTheme.neonGreen, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'AI ESTIMATE — EDIT IF NEEDED',
+                          style: GoogleFonts.orbitron(color: AppTheme.neonGreen, fontSize: 11.5, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_portionEstimate != null || _calorieRange != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Portion: ${_portionEstimate ?? '~'}  •  Range: ${_calorieRange ?? '~'} (±${_uncertaintyPct.toInt()}%)',
+                      style: GoogleFonts.rajdhani(color: Colors.amberAccent, fontSize: 14, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                  if (_disclaimer != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      _disclaimer!,
+                      style: GoogleFonts.rajdhani(color: AppTheme.textMuted, fontSize: 13),
+                    ),
+                  ],
+                ],
+              ),
             ),
             const SizedBox(height: 16),
             _buildMealForm(),
@@ -334,18 +377,13 @@ class _AddMealScreenState extends ConsumerState<AddMealScreen>
           ],
         ),
         const SizedBox(height: 28),
-        ElevatedButton(
-          onPressed: _isSaving ? null : _saveMeal,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.neonGreen,
-            foregroundColor: Colors.black,
-            padding: const EdgeInsets.symmetric(vertical: 18),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            textStyle: GoogleFonts.orbitron(fontSize: 15, fontWeight: FontWeight.bold),
-          ),
+        NeuButton(
+          height: 54,
+          isAccentFilled: true,
+          onTap: _isSaving ? null : _saveMeal,
           child: _isSaving
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-              : const Text('LOG MEAL'),
+              : Text('LOG MEAL', style: GoogleFonts.orbitron(color: Colors.black, fontSize: 15, fontWeight: FontWeight.bold)),
         ),
       ],
     );

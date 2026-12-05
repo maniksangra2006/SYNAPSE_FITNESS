@@ -136,7 +136,8 @@ async def analyze_meal(
     request: AnalyzeMealRequest,
     current_user: User = Depends(get_current_user),
 ):
-    result = await analyze_meal_image(request.imageBase64)
+    from app.agents.nutrition_agent import analyze_food_image
+    result = await analyze_food_image(request.imageBase64)
     if "error" in result:
         raise HTTPException(status_code=500, detail=result["error"])
     return result

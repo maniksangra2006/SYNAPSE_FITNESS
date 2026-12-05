@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/neu_widgets.dart';
 import '../../../ai_coach/presentation/providers/ai_provider.dart';
 
 class ExerciseTutorialScreen extends ConsumerStatefulWidget {
@@ -107,40 +108,25 @@ class _ExerciseTutorialScreenState extends ConsumerState<ExerciseTutorialScreen>
             ),
             const SizedBox(height: 24),
 
-            // Search field
-            TextField(
+            // Search field (Neumorphic)
+            NeuTextField(
               controller: _exerciseController,
-              style: const TextStyle(color: Colors.white),
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                hintText: 'e.g. Bench Press, Squats, Deadlift',
-                hintStyle: const TextStyle(color: Colors.white38),
-                prefixIcon: const Icon(Icons.fitness_center, color: AppTheme.neonGreen),
-                suffixIcon: _isLoading
-                    ? const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.neonGreen),
-                        ),
-                      )
-                    : IconButton(
-                        icon: const Icon(Icons.search, color: AppTheme.neonGreen),
-                        onPressed: _fetchTutorial,
-                      ),
-                filled: true,
-                fillColor: AppTheme.fieldBg,
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: AppTheme.fieldBorder),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppTheme.neonGreen, width: 2),
-                ),
-              ),
+              hint: 'e.g. Bench Press, Squats, Deadlift',
+              icon: Icons.fitness_center,
               onSubmitted: (_) => _fetchTutorial(),
+              suffixIcon: _isLoading
+                  ? const Padding(
+                      padding: EdgeInsets.all(10),
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.neonGreen),
+                      ),
+                    )
+                  : IconButton(
+                      icon: const Icon(Icons.search, color: AppTheme.neonGreen),
+                      onPressed: _fetchTutorial,
+                    ),
             ),
             const SizedBox(height: 24),
 

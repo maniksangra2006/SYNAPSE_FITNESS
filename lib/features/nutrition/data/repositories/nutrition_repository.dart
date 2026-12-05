@@ -24,6 +24,11 @@ class NutritionRepository {
     required double protein,
     required double carbs,
     required double fat,
+    String? portionEstimate,
+    double uncertaintyPct = 0.0,
+    List<dynamic> foodItems = const [],
+    bool imageAnalyzed = false,
+    Map<String, dynamic>? originalAiEstimate,
   }) async {
     try {
       await _dio.post('/nutrition/quick-log', data: {
@@ -33,6 +38,11 @@ class NutritionRepository {
         'protein': protein,
         'carbs': carbs,
         'fat': fat,
+        if (portionEstimate != null) 'portionEstimate': portionEstimate,
+        'uncertaintyPct': uncertaintyPct,
+        'foodItems': foodItems,
+        'imageAnalyzed': imageAnalyzed,
+        if (originalAiEstimate != null) 'originalAiEstimate': originalAiEstimate,
       });
     } on DioException catch (e) {
       final resData = e.response?.data;
@@ -41,11 +51,14 @@ class NutritionRepository {
     }
   }
 
-  Future<Map<String, dynamic>> analyzeMealImage(String base64Image) async {
+  Future<Map<String, dynamic>> analyzeMealImage(String base64Image, {String? hint}) async {
     try {
       final response = await _dio.post(
-        '/ai/analyze-meal',
-        data: {'imageBase64': base64Image},
+        '/nutrition/analyze-image',
+        data: {
+          'imageBase64': base64Image,
+          if (hint != null && hint.isNotEmpty) 'hint': hint,
+        },
         options: Options(sendTimeout: const Duration(seconds: 30)),
       );
       return Map<String, dynamic>.from(response.data);
@@ -53,6 +66,15 @@ class NutritionRepository {
       final resData = e.response?.data;
       if (resData is Map) throw resData['detail'] ?? 'Failed to analyze meal';
       throw 'Failed to analyze meal: ${e.message}';
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> searchFoods(String query) async {
+    try {
+      final response = await _dio.get('/nutrition/foods/search', queryParameters: {'q': query});
+      return List<Map<String, dynamic>>.from(response.data);
+    } on DioException catch (e) {
+      throw 'Failed to search foods: ${e.message}';
     }
   }
 
