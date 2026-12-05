@@ -352,6 +352,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         iconTheme: const IconThemeData(color: AppTheme.neonGreen),
         actions: [
           IconButton(
+            icon: const Icon(Icons.person_outline, color: AppTheme.neonGreen),
+            tooltip: 'User Profile',
+            onPressed: () => context.push('/profile-setup'),
+          ),
+          IconButton(
             icon: const Icon(Icons.refresh, color: AppTheme.neonGreen),
             onPressed: () {
               ref.read(activityNotifierProvider.notifier).fetchTodayActivity();

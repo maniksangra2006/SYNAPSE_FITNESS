@@ -254,6 +254,44 @@ class _PhaseRouteFallbackInterceptor extends Interceptor {
           },
         ));
       }
+
+      if (path == '/users/fitness-profile' && req.method.toUpperCase() == 'GET') {
+        final res = await renderDio.get('/users/profile');
+        final u = Map<String, dynamic>.from(res.data is Map ? res.data : {});
+        final eqStr = (u['availableEquip'] ?? 'bodyweight,dumbbells,barbell').toString();
+        return handler.resolve(Response(
+          requestOptions: req,
+          statusCode: 200,
+          data: {
+            'userId': u['id'],
+            'fitnessGoal': u['fitnessGoal'] ?? 'HYPERTROPHY',
+            'experienceLevel': u['experienceLevel'] ?? 'intermediate',
+            'availableEquipment': eqStr.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList(),
+            'injuriesNotes': u['injuries'],
+            'weeklyTargetDays': 4,
+            'sessionDurationMinutes': 45,
+            'preferredSplit': 'Upper Lower',
+            'dietaryPreference': 'Non-Veg',
+            'coachingTone': 'encouraging_technical',
+          },
+        ));
+      }
+
+      if (path == '/users/fitness-profile' && req.method.toUpperCase() == 'PUT') {
+        final body = Map<String, dynamic>.from(req.data is Map ? req.data : {});
+        await renderDio.put('/users/profile', data: {
+          if (body['fitnessGoal'] != null) 'fitnessGoal': body['fitnessGoal'],
+          if (body['experienceLevel'] != null) 'experienceLevel': body['experienceLevel'],
+          if (body['injuriesNotes'] != null) 'injuries': body['injuriesNotes'],
+          if (body['availableEquipment'] is List)
+            'availableEquip': (body['availableEquipment'] as List).join(', '),
+        });
+        return handler.resolve(Response(
+          requestOptions: req,
+          statusCode: 200,
+          data: {'message': 'Fitness profile updated', ...body},
+        ));
+      }
     } catch (_) {
       // Fall through to original 404 if adaptation also fails
     }

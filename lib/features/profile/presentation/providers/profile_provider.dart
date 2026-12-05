@@ -121,3 +121,38 @@ final profileSummaryProvider =
     StateNotifierProvider<ProfileSummaryNotifier, ProfileSummaryState>((ref) {
   return ProfileSummaryNotifier(ref.watch(profileRepositoryProvider));
 });
+
+// ─── Fitness Profile State (Phase 1 AI Foundation) ────────────────────────────
+
+class FitnessProfileNotifier extends StateNotifier<AsyncValue<Map<String, dynamic>>> {
+  final ProfileRepository _repository;
+
+  FitnessProfileNotifier(this._repository) : super(const AsyncValue.loading()) {
+    fetch();
+  }
+
+  Future<void> fetch() async {
+    state = const AsyncValue.loading();
+    try {
+      final data = await _repository.getFitnessProfile();
+      state = AsyncValue.data(data);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+
+  Future<bool> update(Map<String, dynamic> payload) async {
+    try {
+      await _repository.updateFitnessProfile(payload);
+      await fetch();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
+final fitnessProfileProvider =
+    StateNotifierProvider<FitnessProfileNotifier, AsyncValue<Map<String, dynamic>>>((ref) {
+  return FitnessProfileNotifier(ref.watch(profileRepositoryProvider));
+});
